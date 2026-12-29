@@ -2,10 +2,24 @@ from typing import TypeVar
 
 from groq import GroqError
 from pydantic import BaseModel
+from langchain_core.runnables import RunnableLambda
 
-from app.llm.client import get_llm
+from app.llm.client import FALLBACK_EXCEPTIONS, get_fallback_llm, get_llm
+from app.performance import current_run_metrics
 
 T = TypeVar("T", bound=BaseModel)
+
+
+class DailyQuotaExhausted(RuntimeError):
+    """A provider's PER-DAY request quota is spent. Deliberately NOT a GroqError:
+    with_retry() only retries GroqError, and waiting 15-60s cannot fix a limit
+    that resets in minutes-to-hours (observed: 'RPD: Limit 100, Used 100').
+    The original provider error is chained as __cause__."""
+
+
+def _is_daily_quota(error: BaseException) -> bool:
+    text = str(error).lower()
+    return "429" in text and ("per day" in text or "(rpd)" in text)
 
 
 def call_structured(prompt: str, schema: type[T]) -> T:
@@ -49,10 +63,42 @@ def call_structured(prompt: str, schema: type[T]) -> T:
     explicitly to give retries a realistic chance of landing after the
     window resets.
     """
-    llm = get_llm().with_structured_output(schema).with_retry(
+    structured_llm = get_llm().with_structured_output(schema)
+    fallback = get_fallback_llm()
+    if fallback is not None:
+        # Second provider takes over for THIS call when the primary can't answer
+        # (quota, outage, or it wouldn't emit valid structured output). Happens
+        # inside one attempt, so a spent daily quota fails over instantly instead
+        # of burning the retry backoff first.
+        structured_llm = structured_llm.with_fallbacks(
+            [fallback.with_structured_output(schema)],
+            exceptions_to_handle=FALLBACK_EXCEPTIONS,
+        )
+    metrics = current_run_metrics()
+    logical_call = metrics.start_llm_call() if metrics else None
+
+    def invoke_once(value: str) -> T:
+        if metrics and logical_call:
+            metrics.record_llm_attempt(logical_call)
+        try:
+            return structured_llm.invoke(value)
+        except GroqError as error:
+            if _is_daily_quota(error):
+                raise DailyQuotaExhausted(str(error)) from error
+            raise
+
+    llm = RunnableLambda(invoke_once).with_retry(
         retry_if_exception_type=(GroqError,),
         wait_exponential_jitter=True,
         exponential_jitter_params={"initial": 15, "max": 60},
         stop_after_attempt=4,
     )
-    return llm.invoke(prompt)
+    try:
+        result = llm.invoke(prompt)
+    except BaseException as error:
+        if metrics and logical_call:
+            metrics.finish_llm_call(logical_call, error)
+        raise
+    if metrics and logical_call:
+        metrics.finish_llm_call(logical_call)
+    return result

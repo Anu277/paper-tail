@@ -2,13 +2,37 @@ from collections.abc import Iterator
 from functools import lru_cache
 from typing import TypedDict
 
+from google.genai.errors import APIError as GeminiAPIError
+from groq import GroqError
+from langchain_core.exceptions import OutputParserException
+from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_groq import ChatGroq
 
 from app.config.settings import get_settings
 
+# Failures that mean "this provider can't answer right now" — quota, outage, a model
+# that wouldn't produce the structured output. NOT programming errors (those must
+# stay loud), so this is deliberately not just `Exception`.
+FALLBACK_EXCEPTIONS: tuple[type[BaseException], ...] = (
+    GroqError,
+    OutputParserException,
+    GeminiAPIError,
+)
 
-@lru_cache
-def get_llm() -> ChatGroq:
+
+def _build_gemini() -> BaseChatModel:
+    from langchain_google_genai import ChatGoogleGenerativeAI
+
+    settings = get_settings()
+    return ChatGoogleGenerativeAI(
+        model=settings.gemini_model,
+        google_api_key=settings.gemini_api_key,
+        temperature=0,
+        max_output_tokens=4096,
+    )
+
+
+def _build_groq() -> ChatGroq:
     settings = get_settings()
     return ChatGroq(
         api_key=settings.groq_api_key,
@@ -21,6 +45,22 @@ def get_llm() -> ChatGroq:
         # Set explicitly so longer outputs like the report aren't capped.
         max_tokens=4096,
     )
+
+
+@lru_cache
+def get_llm() -> BaseChatModel:
+    """The primary model, per LLM_PROVIDER."""
+    return _build_gemini() if get_settings().llm_provider == "gemini" else _build_groq()
+
+
+@lru_cache
+def get_fallback_llm() -> BaseChatModel | None:
+    """The other provider, if (and only if) its key is configured. None otherwise,
+    so behaviour is unchanged for anyone running with a single key."""
+    settings = get_settings()
+    if settings.llm_provider == "groq":
+        return _build_gemini() if settings.gemini_api_key else None
+    return _build_groq() if settings.groq_api_key else None
 
 
 class StreamEvent(TypedDict):

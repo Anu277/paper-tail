@@ -23,6 +23,7 @@ dependencies = [
     "python-dotenv>=1.0",
     "requests>=2.32",
     "stop-words>=2025.11.4",
+    "langchain-google-genai>=4.6.1",
 ]
 
 [tool.uv]
