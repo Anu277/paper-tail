@@ -86,6 +86,9 @@ uv run uvicorn app.main:app --port 8020
 
 Confirm it's up: `curl http://localhost:8020/health` → `{"status":"ok"}`
 
+Performance and quality benchmarking instructions are in
+[`backend/eval/BENCHMARKING.md`](backend/eval/BENCHMARKING.md).
+
 ## 3. Frontend setup
 
 ```bash

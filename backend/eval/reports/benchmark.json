@@ -1,0 +1,2324 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-10-27T11:16:24.644859+00:00",
+  "methodology": {
+    "dataset": "eval.golden_set.GOLDEN_SET",
+    "requested_cases": 11,
+    "percentile_method": "nearest-rank; P99 is the maximum for samples under 100",
+    "timer": "time.perf_counter_ns monotonic wall-clock",
+    "includes": [
+      "all LangGraph node execution",
+      "retrieval/index loading",
+      "model initialization when incurred during the measured query",
+      "LLM network requests and retry backoff"
+    ],
+    "excludes": [
+      "FastAPI request parsing",
+      "HTTP response transfer to client"
+    ],
+    "cold_start_policy": "one process; first query includes lazy initialization/cold caches",
+    "model": "qwen/qwen3.8-27b",
+    "python": "3.12.13",
+    "platform": "Linux-7.2.10-arch1-1-x86_64-with-glibc2.44"
+  },
+  "performance": {
+    "queries": 9,
+    "successful_completions": 8,
+    "failed_completions": 1,
+    "incomplete_query_ids": [
+      "g9"
+    ],
+    "timeout_query_ids": [],
+    "end_to_end": {
+      "count": 8,
+      "p50_seconds": 80.874978,
+      "p90_seconds": 165.445316,
+      "p99_seconds": 165.445316
+    },
+    "per_stage": {
+      "intent": {
+        "label": "Intent Gate",
+        "count": 9,
+        "p50_seconds": 19.601852,
+        "p99_seconds": 32.476332
+      },
+      "planner": {
+        "label": "Planner",
+        "count": 12,
+        "p50_seconds": 2.400812,
+        "p99_seconds": 5.730503
+      },
+      "retrieve": {
+        "label": "Retrieve",
+        "count": 12,
+        "p50_seconds": 0.190753,
+        "p99_seconds": 19.12035
+      },
+      "evaluate": {
+        "label": "Evaluate",
+        "count": 15,
+        "p50_seconds": 2.103533,
+        "p99_seconds": 11.65452
+      },
+      "decide": {
+        "label": "Decide",
+        "count": 15,
+        "p50_seconds": 29.034048,
+        "p99_seconds": 41.924835
+      },
+      "citation": {
+        "label": "Citation Traversal",
+        "count": 3,
+        "p50_seconds": 0.001627,
+        "p99_seconds": 0.004898
+      },
+      "verify": {
+        "label": "Verify",
+        "count": 8,
+        "p50_seconds": 1.112712,
+        "p99_seconds": 12.492653
+      },
+      "answer": {
+        "label": "Answer Generation",
+        "count": 8,
+        "p50_seconds": 24.203437,
+        "p99_seconds": 36.902541
+      }
+    },
+    "fast_path": {
+      "count": 5,
+      "p50_seconds": 72.410298,
+      "p90_seconds": 88.722241,
+      "p99_seconds": 88.722241
+    },
+    "retry_path": {
+      "count": 3,
+      "p50_seconds": 141.744596,
+      "p90_seconds": 165.445316,
+      "p99_seconds": 165.445316
+    },
+    "by_iterations": {
+      "1": {
+        "count": 5,
+        "p50_seconds": 72.410298,
+        "p90_seconds": 88.722241,
+        "p99_seconds": 88.722241
+      },
+      "2": {
+        "count": 2,
+        "p50_seconds": 103.198088,
+        "p90_seconds": 141.744596,
+        "p99_seconds": 141.744596
+      },
+      "3": {
+        "count": 1,
+        "p50_seconds": 165.445316,
+        "p90_seconds": 165.445316,
+        "p99_seconds": 165.445316
+      }
+    },
+    "total_llm_logical_calls": 67,
+    "total_llm_attempts": 68,
+    "total_llm_retries": 1,
+    "termination_reasons": {
+      "evidence_sufficient": 7,
+      "failure": 1,
+      "iteration_budget_exhausted": 1
+    }
+  },
+  "quality": {
+    "overall": {
+      "evaluated_queries": 8,
+      "avg_precision": 1.0,
+      "avg_recall": 1.0,
+      "avg_fact_coverage": 1.0,
+      "citation_checks_passed": 7,
+      "citation_checks_total": 8,
+      "unsupported_claim_query_ids": [],
+      "failed_quality_query_ids": [
+        "g6"
+      ]
+    },
+    "first_pass": {
+      "evaluated_queries": 5,
+      "avg_precision": 1.0,
+      "avg_recall": 1.0,
+      "avg_fact_coverage": 1.0,
+      "citation_checks_passed": 4,
+      "citation_checks_total": 5,
+      "unsupported_claim_query_ids": [],
+      "failed_quality_query_ids": [
+        "g6"
+      ]
+    },
+    "retry_path": {
+      "evaluated_queries": 3,
+      "avg_precision": 1.0,
+      "avg_recall": 1.0,
+      "avg_fact_coverage": 1.0,
+      "citation_checks_passed": 3,
+      "citation_checks_total": 3,
+      "unsupported_claim_query_ids": [],
+      "failed_quality_query_ids": []
+    }
+  },
+  "analysis": {
+    "stage_bottlenecks_by_p99": [
+      {
+        "stage": "decide",
+        "label": "Decide",
+        "p50_seconds": 29.034048,
+        "p99_seconds": 41.924835,
+        "executions": 15
+      },
+      {
+        "stage": "answer",
+        "label": "Answer Generation",
+        "p50_seconds": 24.203437,
+        "p99_seconds": 36.902541,
+        "executions": 8
+      },
+      {
+        "stage": "intent",
+        "label": "Intent Gate",
+        "p50_seconds": 19.601852,
+        "p99_seconds": 32.476332,
+        "executions": 9
+      },
+      {
+        "stage": "retrieve",
+        "label": "Retrieve",
+        "p50_seconds": 0.190753,
+        "p99_seconds": 19.12035,
+        "executions": 12
+      },
+      {
+        "stage": "verify",
+        "label": "Verify",
+        "p50_seconds": 1.112712,
+        "p99_seconds": 12.492653,
+        "executions": 8
+      },
+      {
+        "stage": "evaluate",
+        "label": "Evaluate",
+        "p50_seconds": 2.103533,
+        "p99_seconds": 11.65452,
+        "executions": 15
+      },
+      {
+        "stage": "planner",
+        "label": "Planner",
+        "p50_seconds": 2.400812,
+        "p99_seconds": 5.730503,
+        "executions": 12
+      },
+      {
+        "stage": "citation",
+        "label": "Citation Traversal",
+        "p50_seconds": 0.001627,
+        "p99_seconds": 0.004898,
+        "executions": 3
+      }
+    ],
+    "slowest_successful_query": {
+      "id": "g8",
+      "duration_seconds": 165.445316,
+      "iterations": 3,
+      "llm_retries": 0,
+      "execution_path": [
+        "intent",
+        "planner",
+        "retrieve",
+        "evaluate",
+        "decide",
+        "citation",
+        "evaluate",
+        "decide",
+        "citation",
+        "evaluate",
+        "decide",
+        "verify",
+        "answer"
+      ]
+    },
+    "p99_interpretation": "Nearest-rank P99 is the observed maximum because fewer than 100 successful queries were measured; it is retained, not trimmed. Inspect the slowest query's iterations, LLM retries, and execution path before attributing the value."
+  },
+  "suggested_resume_bullets": [
+    "Instrumented an 8-stage LangGraph RAG pipeline and benchmarked 8 successful golden-set queries at P50 80.87s, P90 165.45s, and P99 165.45s end-to-end latency (nearest-rank, sample-specific).",
+    "Measured answer quality on 8 completed queries: precision 1.0, recall 1.0, fact coverage 1.0, and citation checks 7/8 (does not imply broader generalization)."
+  ],
+  "results": [
+    {
+      "id": "g1",
+      "question": "What dataset is used to evaluate ETRAG's relation extraction performance?",
+      "expected_paper_ids": [
+        "2406.03790"
+      ],
+      "cited_paper_ids": [
+        "2406.03790"
+      ],
+      "true_positives": [
+        "2406.03790"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "facts_found": [
+        "TACRED"
+      ],
+      "facts_missing": [],
+      "fact_coverage": 1.0,
+      "expects_citation": false,
+      "citation_fired": false,
+      "citation_check_ok": true,
+      "iterations": 1,
+      "decision": "enough",
+      "final_report": "## Dataset Used to Evaluate ETRAG's Relation Extraction Performance\n\nThe **TACRED** dataset is used to evaluate ETRAG's relation extraction performance [2406.03790]. TACRED is described as a standard benchmark in sentence-level relation extraction, where each instance consists of an entity pair within a sentence and a gold relation between the pair [2406.03790].\n\n### Experimental Setup\n- Experiments were conducted under reduced training and development data scenarios for TACRED, using 100%, 10%, 5%, and 1% of the entire dataset [2406.03790].\n- The evaluation metric was the microaveraged F1 score, with the `no_relation` class treated as a negative example following official evaluation settings [2406.03790].\n\n### Why TACRED\nTACRED is the only dataset for which templates are available, as it is the dataset of the target evaluated by the base model of SuRE [2406.03790].\n\n### Limitations\nAll claims are drawn from a single source [2406.03790], so no independent corroboration is available. The report also does not cover any additional datasets or metrics that may have been used in related or follow-up work.",
+      "performance": {
+        "run_id": "g1",
+        "source": "benchmark",
+        "status": "success",
+        "started_at": "2026-10-27T11:01:29.751648+00:00",
+        "ended_at": "2026-10-27T11:01:57.008177+00:00",
+        "duration_seconds": 27.256529,
+        "error": null,
+        "stage_executions": [
+          {
+            "stage": "intent",
+            "label": "Intent Gate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:01:29.754499+00:00",
+            "ended_at": "2026-10-27T11:01:30.270847+00:00",
+            "start_offset_seconds": 0.002851,
+            "end_offset_seconds": 0.519199,
+            "duration_seconds": 0.516347,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 1,
+            "started_at": "2026-10-27T11:01:30.272654+00:00",
+            "ended_at": "2026-10-27T11:01:30.578332+00:00",
+            "start_offset_seconds": 0.521006,
+            "end_offset_seconds": 0.826684,
+            "duration_seconds": 0.305678,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 1,
+            "started_at": "2026-10-27T11:01:30.580265+00:00",
+            "ended_at": "2026-10-27T11:01:49.700615+00:00",
+            "start_offset_seconds": 0.828617,
+            "end_offset_seconds": 19.948967,
+            "duration_seconds": 19.12035,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:01:49.701524+00:00",
+            "ended_at": "2026-10-27T11:01:51.805056+00:00",
+            "start_offset_seconds": 19.949876,
+            "end_offset_seconds": 22.053408,
+            "duration_seconds": 2.103533,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 1,
+            "started_at": "2026-10-27T11:01:51.806486+00:00",
+            "ended_at": "2026-10-27T11:01:52.292563+00:00",
+            "start_offset_seconds": 22.054838,
+            "end_offset_seconds": 22.540915,
+            "duration_seconds": 0.486077,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "verify",
+            "label": "Verify",
+            "execution": 1,
+            "started_at": "2026-10-27T11:01:52.295737+00:00",
+            "ended_at": "2026-10-27T11:01:53.232833+00:00",
+            "start_offset_seconds": 22.544089,
+            "end_offset_seconds": 23.481185,
+            "duration_seconds": 0.937096,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "answer",
+            "label": "Answer Generation",
+            "execution": 1,
+            "started_at": "2026-10-27T11:01:53.234503+00:00",
+            "ended_at": "2026-10-27T11:01:57.007259+00:00",
+            "start_offset_seconds": 23.482855,
+            "end_offset_seconds": 27.255611,
+            "duration_seconds": 3.772756,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "stage_execution_counts": {
+          "intent": 1,
+          "planner": 1,
+          "retrieve": 1,
+          "evaluate": 1,
+          "decide": 1,
+          "citation": 0,
+          "verify": 1,
+          "answer": 1
+        },
+        "execution_path": [
+          "intent",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide",
+          "verify",
+          "answer"
+        ],
+        "llm_logical_calls": 6,
+        "llm_attempts": 6,
+        "llm_retries": 0,
+        "llm_calls": [
+          {
+            "call": 1,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 2,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 3,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 4,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 5,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 6,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "planner_evaluation_iterations": 1,
+        "citation_traversal_queries": 0,
+        "first_pass": true,
+        "termination_reason": "evidence_sufficient"
+      }
+    },
+    {
+      "id": "g2",
+      "question": "What metrics does the semantic alignment RAG method use for evaluation?",
+      "expected_paper_ids": [
+        "2603.04647"
+      ],
+      "cited_paper_ids": [
+        "2603.04647"
+      ],
+      "true_positives": [
+        "2603.04647"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "facts_found": [
+        "EM",
+        "F1",
+        "BLEU",
+        "ROUGE-L"
+      ],
+      "facts_missing": [],
+      "fact_coverage": 1.0,
+      "expects_citation": false,
+      "citation_fired": false,
+      "citation_check_ok": true,
+      "iterations": 1,
+      "decision": "enough",
+      "final_report": "## Evaluation Metrics for the Semantic Alignment RAG Method\n\nThe semantic alignment RAG method is evaluated using four metrics: **EM (Exact Match)**, **F1**, **BLEU**, and **ROUGE-L** [2603.04647].\n\n### Interpretation of the Metrics\n\n- **EM and F1** reflect more accurate and balanced factual coverage of the generated answers [2603.04647].\n- **BLEU and ROUGE-L** show closer alignment with reference wording and structure [2603.04647].\n\nThe method demonstrates consistent advantages across all four metrics (EM, F1, BLEU, ROUGE-L), indicating coordinated improvements throughout the retrieval-augmented generation pipeline [2603.04647].\n\n### Additional Analyses\n\n- The sensitivity of the semantic alignment weights is analyzed with respect to **EM**, revealing a non-monotonic relationship between the semantic alignment weight and EM [2603.04647].\n- The impact of the **Top-K retrieval setting** is further analyzed (see Figure 3 of the paper) [2603.04647].\n\n### Limitations\n\n- The specific benchmark or dataset used for evaluation is not explicitly named in the provided evidence [2603.04647].\n- Whether additional metrics beyond EM, F1, BLEU, and ROUGE-L (e.g., context precision/recall, faithfulness, answer relevance) are used is not confirmed.\n- The exact definitions or computation details of the metrics as applied in this method are not provided.",
+      "performance": {
+        "run_id": "g2",
+        "source": "benchmark",
+        "status": "success",
+        "started_at": "2026-10-27T11:01:57.014955+00:00",
+        "ended_at": "2026-10-27T11:03:09.425253+00:00",
+        "duration_seconds": 72.410298,
+        "error": null,
+        "stage_executions": [
+          {
+            "stage": "intent",
+            "label": "Intent Gate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:01:57.018503+00:00",
+            "ended_at": "2026-10-27T11:02:14.531937+00:00",
+            "start_offset_seconds": 0.003548,
+            "end_offset_seconds": 17.516982,
+            "duration_seconds": 17.513434,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 1,
+            "started_at": "2026-10-27T11:02:14.534225+00:00",
+            "ended_at": "2026-10-27T11:02:16.952543+00:00",
+            "start_offset_seconds": 17.51927,
+            "end_offset_seconds": 19.937588,
+            "duration_seconds": 2.418318,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 1,
+            "started_at": "2026-10-27T11:02:16.954019+00:00",
+            "ended_at": "2026-10-27T11:02:17.164571+00:00",
+            "start_offset_seconds": 19.939064,
+            "end_offset_seconds": 20.149616,
+            "duration_seconds": 0.210553,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:02:17.164971+00:00",
+            "ended_at": "2026-10-27T11:02:20.413740+00:00",
+            "start_offset_seconds": 20.150016,
+            "end_offset_seconds": 23.398785,
+            "duration_seconds": 3.248769,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 1,
+            "started_at": "2026-10-27T11:02:20.415114+00:00",
+            "ended_at": "2026-10-27T11:02:40.160915+00:00",
+            "start_offset_seconds": 23.400159,
+            "end_offset_seconds": 43.14596,
+            "duration_seconds": 19.745801,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "verify",
+            "label": "Verify",
+            "execution": 1,
+            "started_at": "2026-10-27T11:02:40.163127+00:00",
+            "ended_at": "2026-10-27T11:02:45.219832+00:00",
+            "start_offset_seconds": 43.148172,
+            "end_offset_seconds": 48.204877,
+            "duration_seconds": 5.056705,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "answer",
+            "label": "Answer Generation",
+            "execution": 1,
+            "started_at": "2026-10-27T11:02:45.220856+00:00",
+            "ended_at": "2026-10-27T11:03:09.424293+00:00",
+            "start_offset_seconds": 48.205901,
+            "end_offset_seconds": 72.409338,
+            "duration_seconds": 24.203437,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "stage_execution_counts": {
+          "intent": 1,
+          "planner": 1,
+          "retrieve": 1,
+          "evaluate": 1,
+          "decide": 1,
+          "citation": 0,
+          "verify": 1,
+          "answer": 1
+        },
+        "execution_path": [
+          "intent",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide",
+          "verify",
+          "answer"
+        ],
+        "llm_logical_calls": 6,
+        "llm_attempts": 6,
+        "llm_retries": 0,
+        "llm_calls": [
+          {
+            "call": 1,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 2,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 3,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 4,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 5,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 6,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "planner_evaluation_iterations": 1,
+        "citation_traversal_queries": 0,
+        "first_pass": true,
+        "termination_reason": "evidence_sufficient"
+      }
+    },
+    {
+      "id": "g3",
+      "question": "What metrics does the RAG noise robustness benchmark use?",
+      "expected_paper_ids": [
+        "2309.01431"
+      ],
+      "cited_paper_ids": [
+        "2309.01431"
+      ],
+      "true_positives": [
+        "2309.01431"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "facts_found": [
+        "Accuracy",
+        "Rejection"
+      ],
+      "facts_missing": [],
+      "fact_coverage": 1.0,
+      "expects_citation": false,
+      "citation_fired": false,
+      "citation_check_ok": true,
+      "iterations": 1,
+      "decision": "enough",
+      "final_report": "## Metrics Used by the RAG Noise Robustness Benchmark (RGB)\n\nThe RAG noise robustness benchmark (RGB) is a Retrieval-Augmented Generation Benchmark created in both English and Chinese, built from latest news information to avoid LLM internal knowledge bias, and divided into 4 testbeds: Noise Robustness, Negative Rejection, Information Integration, and Counterfactual Robustness [2309.01431].\n\n### Primary Metric: Accuracy\n\nFor the noise robustness testbed specifically, the benchmark uses **Accuracy** as its metric, measured via an exact matching approach where the generated text is considered correct if it contains an exact match to the answer [2309.01431].\n\n### How Noise Is Introduced\n\nThe benchmark evaluates noise robustness by including instances whose external documents contain a certain number of noisy documents based on a desired noise ratio, where noisy documents are defined as those relevant to the question but not containing the answer [2309.01431].\n\n### Observed Results\n\nFor the noise robustness testbed, accuracy decreases as noise ratio increases; for example, the highest accuracy drops from 60% (English) and 67% (Chinese) without noise to 43% and 55% after adding noise [2309.01431].\n\n### Metrics Across All Testbeds\n\nThe RGB benchmark uses different metrics for different abilities:\n- **Accuracy** for noise robustness and information integration\n- **Rejection rate** for negative rejection\n- **Error detection rate** and **Error correction rate** for counterfactual robustness\n\n[2309.01431]\n\n### Limitations\n\n- The specific noise ratios tested (e.g., 0.2, 0.4, 0.6, 0.8) are not explicitly listed in the provided evidence, though 0.4 and 0.8 are mentioned in context.\n- The exact number of instances or size of the noise robustness testbed is not specified.\n- Whether the exact matching approach uses any normalization (e.g., case-insensitive matching, whitespace handling) is not detailed.",
+      "performance": {
+        "run_id": "g3",
+        "source": "benchmark",
+        "status": "success",
+        "started_at": "2026-10-27T11:03:09.429792+00:00",
+        "ended_at": "2026-10-27T11:04:38.152033+00:00",
+        "duration_seconds": 88.722241,
+        "error": null,
+        "stage_executions": [
+          {
+            "stage": "intent",
+            "label": "Intent Gate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:03:09.432886+00:00",
+            "ended_at": "2026-10-27T11:03:24.942521+00:00",
+            "start_offset_seconds": 0.003094,
+            "end_offset_seconds": 15.512729,
+            "duration_seconds": 15.509635,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 1,
+            "started_at": "2026-10-27T11:03:24.942942+00:00",
+            "ended_at": "2026-10-27T11:03:27.343754+00:00",
+            "start_offset_seconds": 15.51315,
+            "end_offset_seconds": 17.913962,
+            "duration_seconds": 2.400812,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 1,
+            "started_at": "2026-10-27T11:03:27.345157+00:00",
+            "ended_at": "2026-10-27T11:03:27.506112+00:00",
+            "start_offset_seconds": 17.915365,
+            "end_offset_seconds": 18.07632,
+            "duration_seconds": 0.160955,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:03:27.506712+00:00",
+            "ended_at": "2026-10-27T11:03:37.115891+00:00",
+            "start_offset_seconds": 18.07692,
+            "end_offset_seconds": 27.686099,
+            "duration_seconds": 9.609179,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 1,
+            "started_at": "2026-10-27T11:03:37.117313+00:00",
+            "ended_at": "2026-10-27T11:04:08.141973+00:00",
+            "start_offset_seconds": 27.687521,
+            "end_offset_seconds": 58.712181,
+            "duration_seconds": 31.02466,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "verify",
+            "label": "Verify",
+            "execution": 1,
+            "started_at": "2026-10-27T11:04:08.143871+00:00",
+            "ended_at": "2026-10-27T11:04:09.264805+00:00",
+            "start_offset_seconds": 58.714079,
+            "end_offset_seconds": 59.835013,
+            "duration_seconds": 1.120934,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "answer",
+            "label": "Answer Generation",
+            "execution": 1,
+            "started_at": "2026-10-27T11:04:09.266102+00:00",
+            "ended_at": "2026-10-27T11:04:38.151100+00:00",
+            "start_offset_seconds": 59.83631,
+            "end_offset_seconds": 88.721308,
+            "duration_seconds": 28.884999,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "stage_execution_counts": {
+          "intent": 1,
+          "planner": 1,
+          "retrieve": 1,
+          "evaluate": 1,
+          "decide": 1,
+          "citation": 0,
+          "verify": 1,
+          "answer": 1
+        },
+        "execution_path": [
+          "intent",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide",
+          "verify",
+          "answer"
+        ],
+        "llm_logical_calls": 6,
+        "llm_attempts": 6,
+        "llm_retries": 0,
+        "llm_calls": [
+          {
+            "call": 1,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 2,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 3,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 4,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 5,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 6,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "planner_evaluation_iterations": 1,
+        "citation_traversal_queries": 0,
+        "first_pass": true,
+        "termination_reason": "evidence_sufficient"
+      }
+    },
+    {
+      "id": "g4",
+      "question": "What chunking strategies does the paper on academic text chunking evaluate?",
+      "expected_paper_ids": [
+        "2607.01852"
+      ],
+      "cited_paper_ids": [
+        "2607.01852"
+      ],
+      "true_positives": [
+        "2607.01852"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "facts_found": [
+        "fixed",
+        "recursive",
+        "semantic"
+      ],
+      "facts_missing": [],
+      "fact_coverage": 1.0,
+      "expects_citation": false,
+      "citation_fired": false,
+      "citation_check_ok": true,
+      "iterations": 1,
+      "decision": "enough",
+      "final_report": "## Chunking Strategies Evaluated in the Academic Text Chunking Paper\n\nThe paper evaluates three distinct chunking strategies for academic text: **fixed-sized chunking**, **recursive (format-based) chunking**, and **cluster-based semantic chunking** [2607.01852].\n\n### 1. Fixed-Sized Chunking\nThis strategy splits the corpus into uniform-length segments of 150 words with a 15-word overlap, deliberately ignoring any semantic structure in the text [2607.01852].\n\n### 2. Recursive (Format-Based) Chunking\nRecursive chunking progressively subdivides segments based on predefined criteria such as word limits or structural delimiters (e.g., sentence boundaries, newlines, paragraphs). The paper selected a chunk size of 150 words for this strategy [2607.01852].\n\n### 3. Cluster-Based Semantic Chunking\nThis approach combines semantically similar sentences into more coherent chunks, using the all-MiniLM-L6-v2 model as the sentence encoder. Notably, the chunk size is derived from target sentences and a slack parameter rather than a fixed cluster count [2607.01852].\n\n### Evaluation Context and Findings\nThe strategies were evaluated on a corpus of academic theses using the RAGAs evaluation framework, running on mid-range hardware with small embedding, generation, and evaluation models [2607.01852]. The results showed that cluster-based semantic chunking did not yield any consistent improvement with the implemented configuration and adds computing complexity, while the simpler chunking strategies were overall more reliable [2607.01852].\n\n### Limitations\nThe evaluation was conducted on a single corpus of academic theses using small models on mid-range hardware, so findings may not generalize to other domains, larger models, or different hardware configurations. Additionally, the cluster-based approach was tested with a specific configuration (all-MiniLM-L6-v2 encoder, target-sentence/slack-based sizing), so other configurations might perform differently.",
+      "performance": {
+        "run_id": "g4",
+        "source": "benchmark",
+        "status": "success",
+        "started_at": "2026-10-27T11:04:38.156825+00:00",
+        "ended_at": "2026-10-27T11:05:59.031803+00:00",
+        "duration_seconds": 80.874978,
+        "error": null,
+        "stage_executions": [
+          {
+            "stage": "intent",
+            "label": "Intent Gate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:04:38.159710+00:00",
+            "ended_at": "2026-10-27T11:05:05.844193+00:00",
+            "start_offset_seconds": 0.002885,
+            "end_offset_seconds": 27.687368,
+            "duration_seconds": 27.684483,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 1,
+            "started_at": "2026-10-27T11:05:05.845584+00:00",
+            "ended_at": "2026-10-27T11:05:06.226809+00:00",
+            "start_offset_seconds": 27.688759,
+            "end_offset_seconds": 28.069984,
+            "duration_seconds": 0.381225,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 1,
+            "started_at": "2026-10-27T11:05:06.228825+00:00",
+            "ended_at": "2026-10-27T11:05:06.397870+00:00",
+            "start_offset_seconds": 28.072,
+            "end_offset_seconds": 28.241045,
+            "duration_seconds": 0.169045,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:05:06.398366+00:00",
+            "ended_at": "2026-10-27T11:05:08.842725+00:00",
+            "start_offset_seconds": 28.241541,
+            "end_offset_seconds": 30.6859,
+            "duration_seconds": 2.444359,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 1,
+            "started_at": "2026-10-27T11:05:08.844208+00:00",
+            "ended_at": "2026-10-27T11:05:48.473102+00:00",
+            "start_offset_seconds": 30.687383,
+            "end_offset_seconds": 70.316277,
+            "duration_seconds": 39.628894,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "verify",
+            "label": "Verify",
+            "execution": 1,
+            "started_at": "2026-10-27T11:05:48.475032+00:00",
+            "ended_at": "2026-10-27T11:05:49.560220+00:00",
+            "start_offset_seconds": 70.318207,
+            "end_offset_seconds": 71.403395,
+            "duration_seconds": 1.085187,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "answer",
+            "label": "Answer Generation",
+            "execution": 1,
+            "started_at": "2026-10-27T11:05:49.561634+00:00",
+            "ended_at": "2026-10-27T11:05:59.030786+00:00",
+            "start_offset_seconds": 71.404809,
+            "end_offset_seconds": 80.873961,
+            "duration_seconds": 9.469152,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "stage_execution_counts": {
+          "intent": 1,
+          "planner": 1,
+          "retrieve": 1,
+          "evaluate": 1,
+          "decide": 1,
+          "citation": 0,
+          "verify": 1,
+          "answer": 1
+        },
+        "execution_path": [
+          "intent",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide",
+          "verify",
+          "answer"
+        ],
+        "llm_logical_calls": 6,
+        "llm_attempts": 6,
+        "llm_retries": 0,
+        "llm_calls": [
+          {
+            "call": 1,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 2,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 3,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 4,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 5,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 6,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "planner_evaluation_iterations": 1,
+        "citation_traversal_queries": 0,
+        "first_pass": true,
+        "termination_reason": "evidence_sufficient"
+      }
+    },
+    {
+      "id": "g5",
+      "question": "What evaluation framework is used to assess chunking strategies for RAG?",
+      "expected_paper_ids": [
+        "2607.01852"
+      ],
+      "cited_paper_ids": [
+        "2607.01852"
+      ],
+      "true_positives": [
+        "2607.01852"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "facts_found": [
+        "RAGAs",
+        "faithfulness"
+      ],
+      "facts_missing": [],
+      "fact_coverage": 1.0,
+      "expects_citation": true,
+      "citation_fired": true,
+      "citation_check_ok": true,
+      "iterations": 2,
+      "decision": "enough",
+      "final_report": "## Evaluation Framework for Assessing Chunking Strategies in RAG\n\nThe primary evaluation framework used to assess chunking strategies for Retrieval-Augmented Generation (RAG) is **RAGAs** [2607.01852]. This framework was applied to evaluate three distinct chunking strategies on a corpus of academic theses [2607.01852].\n\n### Key Metrics\n\nAs part of the evaluation, the researchers established a composite measure called the **Answer Quality Score (AQS)**, which combines two RAGAs metrics: **faithfulness** and **answer relevancy** [2607.01852]. The AQS serves as an overall indicator of how well a given chunking strategy supports the generation of accurate and relevant answers.\n\n### Findings\n\n- **Cluster-based semantic chunking** did not yield consistent improvements over simpler strategies and introduced additional computing complexity, making simpler chunking approaches overall more reliable [2607.01852].\n- A notable **divergence between F1 and AQS** was observed on fixed questions, suggesting that RAGAs-based measures should be validated against human-annotated chunk relevance to distinguish genuine retrieval issues from metric artifacts [2607.01852].\n\n### Practical Considerations\n\nThe evaluation was conducted on **mid-range hardware** using small embedding, generation, and evaluation models, which introduced limitations to the generalizability of the results [2607.01852].\n\n### Limitations\n\n- The specific RAGAs metrics (e.g., context precision, context recall) and their exact computation or weighting in the chunking evaluation are not detailed in the verified claims.\n- It remains unclear whether alternative evaluation frameworks (custom benchmarks, human evaluation protocols, or other RAGAS alternatives) are used or recommended in the broader literature for assessing chunking strategies.\n- The full texts of related papers (\"Evaluating Chunking Strategies for RAG on Academic Texts\" and \"Is Semantic Chunking Worth the Computational Cost?\") were not available, potentially leaving additional details on evaluation methodology unexplored.\n- The formal definition and computation of the Answer Quality Score (AQS), and how it differs from or relates to standard RAGAs metrics, require further clarification.",
+      "performance": {
+        "run_id": "g5",
+        "source": "benchmark",
+        "status": "success",
+        "started_at": "2026-10-27T11:05:59.037748+00:00",
+        "ended_at": "2026-10-27T11:08:20.782344+00:00",
+        "duration_seconds": 141.744596,
+        "error": null,
+        "stage_executions": [
+          {
+            "stage": "intent",
+            "label": "Intent Gate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:05:59.040993+00:00",
+            "ended_at": "2026-10-27T11:06:29.710969+00:00",
+            "start_offset_seconds": 0.003245,
+            "end_offset_seconds": 30.673221,
+            "duration_seconds": 30.669976,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 1,
+            "started_at": "2026-10-27T11:06:29.711739+00:00",
+            "ended_at": "2026-10-27T11:06:32.205400+00:00",
+            "start_offset_seconds": 30.673991,
+            "end_offset_seconds": 33.167652,
+            "duration_seconds": 2.493661,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 1,
+            "started_at": "2026-10-27T11:06:32.207227+00:00",
+            "ended_at": "2026-10-27T11:06:32.365116+00:00",
+            "start_offset_seconds": 33.169479,
+            "end_offset_seconds": 33.327368,
+            "duration_seconds": 0.157888,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:06:32.365565+00:00",
+            "ended_at": "2026-10-27T11:06:33.676874+00:00",
+            "start_offset_seconds": 33.327817,
+            "end_offset_seconds": 34.639126,
+            "duration_seconds": 1.311309,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 1,
+            "started_at": "2026-10-27T11:06:33.677354+00:00",
+            "ended_at": "2026-10-27T11:07:14.367088+00:00",
+            "start_offset_seconds": 34.639606,
+            "end_offset_seconds": 75.32934,
+            "duration_seconds": 40.689734,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "citation",
+            "label": "Citation Traversal",
+            "execution": 1,
+            "started_at": "2026-10-27T11:07:14.369177+00:00",
+            "ended_at": "2026-10-27T11:07:14.374075+00:00",
+            "start_offset_seconds": 75.331429,
+            "end_offset_seconds": 75.336327,
+            "duration_seconds": 0.004898,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 2,
+            "started_at": "2026-10-27T11:07:14.375652+00:00",
+            "ended_at": "2026-10-27T11:07:15.837018+00:00",
+            "start_offset_seconds": 75.337904,
+            "end_offset_seconds": 76.79927,
+            "duration_seconds": 1.461366,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 2,
+            "started_at": "2026-10-27T11:07:15.838906+00:00",
+            "ended_at": "2026-10-27T11:07:45.626845+00:00",
+            "start_offset_seconds": 76.801158,
+            "end_offset_seconds": 106.589097,
+            "duration_seconds": 29.787939,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "verify",
+            "label": "Verify",
+            "execution": 1,
+            "started_at": "2026-10-27T11:07:45.627453+00:00",
+            "ended_at": "2026-10-27T11:07:49.750780+00:00",
+            "start_offset_seconds": 106.589705,
+            "end_offset_seconds": 110.713032,
+            "duration_seconds": 4.123327,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "answer",
+            "label": "Answer Generation",
+            "execution": 1,
+            "started_at": "2026-10-27T11:07:49.752485+00:00",
+            "ended_at": "2026-10-27T11:08:20.781709+00:00",
+            "start_offset_seconds": 110.714737,
+            "end_offset_seconds": 141.743961,
+            "duration_seconds": 31.029225,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "stage_execution_counts": {
+          "intent": 1,
+          "planner": 1,
+          "retrieve": 1,
+          "evaluate": 2,
+          "decide": 2,
+          "citation": 1,
+          "verify": 1,
+          "answer": 1
+        },
+        "execution_path": [
+          "intent",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide",
+          "citation",
+          "evaluate",
+          "decide",
+          "verify",
+          "answer"
+        ],
+        "llm_logical_calls": 8,
+        "llm_attempts": 8,
+        "llm_retries": 0,
+        "llm_calls": [
+          {
+            "call": 1,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 2,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 3,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 4,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 5,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 6,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 7,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 8,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "planner_evaluation_iterations": 2,
+        "citation_traversal_queries": 1,
+        "first_pass": false,
+        "termination_reason": "evidence_sufficient"
+      }
+    },
+    {
+      "id": "g6",
+      "question": "What datasets is the multi layered thoughts RAG method (METRAG) evaluated on?",
+      "expected_paper_ids": [
+        "2405.19893"
+      ],
+      "cited_paper_ids": [
+        "2405.19893"
+      ],
+      "true_positives": [
+        "2405.19893"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "facts_found": [
+        "PopQA"
+      ],
+      "facts_missing": [],
+      "fact_coverage": 1.0,
+      "expects_citation": true,
+      "citation_fired": false,
+      "citation_check_ok": false,
+      "iterations": 1,
+      "decision": "enough",
+      "final_report": "## Datasets Used to Evaluate METRAG (Multi-Layered Thoughts RAG)\n\nMETRAG is evaluated on four knowledge-intensive public datasets: **NQ (Natural Questions)**, **TriviaQA (unfiltered)**, **HotpotQA**, and **PopQA** [2405.19893].\n\nThese datasets span two categories of tasks:\n- **General Open-Domain QA**: NQ, TriviaQA, and HotpotQA [2405.19893].\n- **Entity-centric QA**: PopQA [2405.19893].\n\n### Evaluation Setup\n- **Metrics**: Performance is measured using **EM (exact match**, based on whether gold answers are included in model generations) and **F1** metrics [2405.19893].\n- **Protocol**: All experiments are conducted in a **zero-shot** manner, providing instructions and retrieved information without few-shot demonstrations [2405.19893].\n\n### Limitations\nThe verified claims cover only the four datasets and the zero-shot evaluation protocol; no information is provided here on dataset sizes, splits, or any additional benchmarks beyond these four.",
+      "performance": {
+        "run_id": "g6",
+        "source": "benchmark",
+        "status": "success",
+        "started_at": "2026-10-27T11:08:20.786191+00:00",
+        "ended_at": "2026-10-27T11:09:26.214980+00:00",
+        "duration_seconds": 65.428789,
+        "error": null,
+        "stage_executions": [
+          {
+            "stage": "intent",
+            "label": "Intent Gate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:08:20.788286+00:00",
+            "ended_at": "2026-10-27T11:08:42.247393+00:00",
+            "start_offset_seconds": 0.002095,
+            "end_offset_seconds": 21.461202,
+            "duration_seconds": 21.459108,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 1,
+            "started_at": "2026-10-27T11:08:42.249332+00:00",
+            "ended_at": "2026-10-27T11:08:47.979835+00:00",
+            "start_offset_seconds": 21.463141,
+            "end_offset_seconds": 27.193644,
+            "duration_seconds": 5.730503,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 1,
+            "started_at": "2026-10-27T11:08:47.980857+00:00",
+            "ended_at": "2026-10-27T11:08:48.177464+00:00",
+            "start_offset_seconds": 27.194666,
+            "end_offset_seconds": 27.391273,
+            "duration_seconds": 0.196607,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:08:48.178189+00:00",
+            "ended_at": "2026-10-27T11:08:48.935331+00:00",
+            "start_offset_seconds": 27.391998,
+            "end_offset_seconds": 28.14914,
+            "duration_seconds": 0.757142,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 1,
+            "started_at": "2026-10-27T11:08:48.935788+00:00",
+            "ended_at": "2026-10-27T11:09:09.767999+00:00",
+            "start_offset_seconds": 28.149597,
+            "end_offset_seconds": 48.981808,
+            "duration_seconds": 20.832211,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "verify",
+            "label": "Verify",
+            "execution": 1,
+            "started_at": "2026-10-27T11:09:09.768486+00:00",
+            "ended_at": "2026-10-27T11:09:10.492817+00:00",
+            "start_offset_seconds": 48.982295,
+            "end_offset_seconds": 49.706626,
+            "duration_seconds": 0.72433,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "answer",
+            "label": "Answer Generation",
+            "execution": 1,
+            "started_at": "2026-10-27T11:09:10.494119+00:00",
+            "ended_at": "2026-10-27T11:09:26.214699+00:00",
+            "start_offset_seconds": 49.707928,
+            "end_offset_seconds": 65.428508,
+            "duration_seconds": 15.72058,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "stage_execution_counts": {
+          "intent": 1,
+          "planner": 1,
+          "retrieve": 1,
+          "evaluate": 1,
+          "decide": 1,
+          "citation": 0,
+          "verify": 1,
+          "answer": 1
+        },
+        "execution_path": [
+          "intent",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide",
+          "verify",
+          "answer"
+        ],
+        "llm_logical_calls": 6,
+        "llm_attempts": 6,
+        "llm_retries": 0,
+        "llm_calls": [
+          {
+            "call": 1,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 2,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 3,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 4,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 5,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 6,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "planner_evaluation_iterations": 1,
+        "citation_traversal_queries": 0,
+        "first_pass": true,
+        "termination_reason": "evidence_sufficient"
+      }
+    },
+    {
+      "id": "g7",
+      "question": "Which paper addresses the non-differentiability problem in retrieval-augmented generation for relation extraction?",
+      "expected_paper_ids": [
+        "2406.03790"
+      ],
+      "cited_paper_ids": [
+        "2406.03790"
+      ],
+      "true_positives": [
+        "2406.03790"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "facts_found": [
+        "differentiab"
+      ],
+      "facts_missing": [],
+      "fact_coverage": 1.0,
+      "expects_citation": false,
+      "citation_fired": false,
+      "citation_check_ok": true,
+      "iterations": 2,
+      "decision": "enough",
+      "final_report": "## Answer\n\nThe paper that addresses the non-differentiability problem in retrieval-augmented generation (RAG) for relation extraction is **ETRAG (End-to-end Trainable RAG)**, identified by paper ID [2406.03790].\n\n### The Problem\nExisting RAG models with retrievers cannot be trained end-to-end because two components are non-differentiable: (1) the instance selection part (e.g., k-nearest neighbor retrieval) and (2) the integration part where retrieved instances are combined with the input [2406.03790]. This non-differentiability blocks gradient flow through the retrieval pipeline, preventing joint optimization of the retriever and the generator.\n\n### The Proposed Solution\nETRAG solves this by replacing the standard k-nearest neighbor method with differentiable operations and by using the retrieved instances as soft prompts (neural prompting) [2406.03790]. Specifically, it employs differentiable k-nearest neighbor selection together with soft prompts, making the entire RAG pipeline fully differentiable and end-to-end trainable for relation extraction [2406.03790].\n\n### Results\nETRAG consistently improves extraction performance on the TACRED benchmark and is especially effective in low-resource settings, achieving a new state-of-the-art on TACRED in the 10% training data setting [2406.03790].\n\n### Limitations\nThe verified claims are limited to the TACRED benchmark and a low-resource (10%) setting; generalization to other relation extraction datasets, other RAG tasks, or full-resource regimes is not covered by the available evidence.",
+      "performance": {
+        "run_id": "g7",
+        "source": "benchmark",
+        "status": "success",
+        "started_at": "2026-10-27T11:09:26.217446+00:00",
+        "ended_at": "2026-10-27T11:11:09.415534+00:00",
+        "duration_seconds": 103.198088,
+        "error": null,
+        "stage_executions": [
+          {
+            "stage": "intent",
+            "label": "Intent Gate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:09:26.218260+00:00",
+            "ended_at": "2026-10-27T11:09:45.820111+00:00",
+            "start_offset_seconds": 0.000814,
+            "end_offset_seconds": 19.602665,
+            "duration_seconds": 19.601852,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 1,
+            "started_at": "2026-10-27T11:09:45.820654+00:00",
+            "ended_at": "2026-10-27T11:09:48.293874+00:00",
+            "start_offset_seconds": 19.603208,
+            "end_offset_seconds": 22.076428,
+            "duration_seconds": 2.47322,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 1,
+            "started_at": "2026-10-27T11:09:48.294227+00:00",
+            "ended_at": "2026-10-27T11:09:48.484980+00:00",
+            "start_offset_seconds": 22.076781,
+            "end_offset_seconds": 22.267534,
+            "duration_seconds": 0.190753,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:09:48.485494+00:00",
+            "ended_at": "2026-10-27T11:09:49.164607+00:00",
+            "start_offset_seconds": 22.268048,
+            "end_offset_seconds": 22.947161,
+            "duration_seconds": 0.679113,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 1,
+            "started_at": "2026-10-27T11:09:49.166097+00:00",
+            "ended_at": "2026-10-27T11:10:03.968408+00:00",
+            "start_offset_seconds": 22.948651,
+            "end_offset_seconds": 37.750962,
+            "duration_seconds": 14.802311,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 2,
+            "started_at": "2026-10-27T11:10:03.969273+00:00",
+            "ended_at": "2026-10-27T11:10:04.340583+00:00",
+            "start_offset_seconds": 37.751827,
+            "end_offset_seconds": 38.123137,
+            "duration_seconds": 0.37131,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 2,
+            "started_at": "2026-10-27T11:10:04.342223+00:00",
+            "ended_at": "2026-10-27T11:10:04.564145+00:00",
+            "start_offset_seconds": 38.124777,
+            "end_offset_seconds": 38.346699,
+            "duration_seconds": 0.221922,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 2,
+            "started_at": "2026-10-27T11:10:04.564784+00:00",
+            "ended_at": "2026-10-27T11:10:05.688748+00:00",
+            "start_offset_seconds": 38.347338,
+            "end_offset_seconds": 39.471302,
+            "duration_seconds": 1.123964,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 2,
+            "started_at": "2026-10-27T11:10:05.690590+00:00",
+            "ended_at": "2026-10-27T11:10:31.396678+00:00",
+            "start_offset_seconds": 39.473144,
+            "end_offset_seconds": 65.179232,
+            "duration_seconds": 25.706089,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "verify",
+            "label": "Verify",
+            "execution": 1,
+            "started_at": "2026-10-27T11:10:31.399281+00:00",
+            "ended_at": "2026-10-27T11:10:32.511992+00:00",
+            "start_offset_seconds": 65.181835,
+            "end_offset_seconds": 66.294546,
+            "duration_seconds": 1.112712,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "answer",
+            "label": "Answer Generation",
+            "execution": 1,
+            "started_at": "2026-10-27T11:10:32.512700+00:00",
+            "ended_at": "2026-10-27T11:11:09.415240+00:00",
+            "start_offset_seconds": 66.295254,
+            "end_offset_seconds": 103.197794,
+            "duration_seconds": 36.902541,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "stage_execution_counts": {
+          "intent": 1,
+          "planner": 2,
+          "retrieve": 2,
+          "evaluate": 2,
+          "decide": 2,
+          "citation": 0,
+          "verify": 1,
+          "answer": 1
+        },
+        "execution_path": [
+          "intent",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide",
+          "verify",
+          "answer"
+        ],
+        "llm_logical_calls": 9,
+        "llm_attempts": 10,
+        "llm_retries": 1,
+        "llm_calls": [
+          {
+            "call": 1,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 2,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 3,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 4,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 5,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 6,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 7,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 8,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 9,
+            "attempts": 2,
+            "retries": 1,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "planner_evaluation_iterations": 2,
+        "citation_traversal_queries": 0,
+        "first_pass": false,
+        "termination_reason": "evidence_sufficient"
+      }
+    },
+    {
+      "id": "g8",
+      "question": "What prior work does the chunking strategies paper cite for its cluster-based chunking method?",
+      "expected_paper_ids": [
+        "2607.01852"
+      ],
+      "cited_paper_ids": [
+        "2607.01852"
+      ],
+      "true_positives": [
+        "2607.01852"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "facts_found": [
+        "Qu"
+      ],
+      "facts_missing": [],
+      "fact_coverage": 1.0,
+      "expects_citation": true,
+      "citation_fired": true,
+      "citation_check_ok": true,
+      "iterations": 3,
+      "decision": "need_source_context",
+      "final_report": "## Prior Work Cited for the Cluster-Based Chunking Method\n\nThe chunking strategies paper (2607.01852) cites the following prior work specifically for its cluster-based chunking method:\n\n### Primary Reference: Qu et al. \u2014 \"Is Semantic Chunking Worth the Computational Cost?\"\n\nThe cluster-based chunking method in the paper directly follows reference [2], which is \"Is Semantic Chunking Worth the Computational Cost?\" by Qu et al. (OpenAlex W4411113004) [2607.01852]. This is identified as the key prior work underpinning the cluster-based approach [2607.01852].\n\nKey details of how the paper builds on this reference:\n\n- **Encoder substitution:** The paper uses all-MiniLM-L6-v2 instead of the larger encoders tested in Qu et al., citing hardware constraints as the reason for this substitution [2607.01852].\n- **Chunk size derivation:** The cluster-based method derives chunk size from target sentences and a slack parameter, rather than using a fixed cluster count [2607.01852].\n- **Context from Qu et al.:** Reference [2] demonstrated that plain fixed-size chunking is the most cost-effective approach, and their experiments were conducted on a mixture of datasets including both original and artificially combined documents [2607.01852].\n\n### Supporting Reference: Regex Sentence Splitting\n\nReference [5] is cited for the regex sentence splitting used in the cluster-based chunking implementation [2607.01852]. The full identity of this reference (title, authors) is not identified in the available evidence [2607.01852].\n\n### General RAG/Chunking References (Not Specific to Cluster-Based Method)\n\nThe paper also cites \"Evaluating Chunking Strategies for Retrieval-Augmented Generation on Academic Texts\" (OpenAlex W4389984066) and \"Retrieval-Augmented Generation for Large Language Models: A Survey\" (OpenAlex W4389984066) as prior work, though these appear to be general RAG/chunking references rather than specific to the cluster-based method [2607.01852].\n\n---\n\n### Limitations\n\n- The full identity of reference [5] (the regex sentence splitting source) is not identified in the evidence.\n- The exact title/authors of reference [2] beyond \"Qu et al.\" and the OpenAlex ID W4411113004 could not be confirmed more definitively.\n- Whether there are additional prior works specifically cited for the cluster-based chunking method beyond [2] and [5] is unclear \u2014 the evidence only explicitly links these two references to the cluster-based method.\n- The full text of the cited papers is not available, so the specific contributions of [2] that the cluster-based method builds upon (e.g., the exact clustering algorithm, the use of the slack parameter) cannot be verified in detail.",
+      "performance": {
+        "run_id": "g8",
+        "source": "benchmark",
+        "status": "success",
+        "started_at": "2026-10-27T11:11:09.418520+00:00",
+        "ended_at": "2026-10-27T11:13:54.863836+00:00",
+        "duration_seconds": 165.445316,
+        "error": null,
+        "stage_executions": [
+          {
+            "stage": "intent",
+            "label": "Intent Gate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:11:09.419965+00:00",
+            "ended_at": "2026-10-27T11:11:17.881047+00:00",
+            "start_offset_seconds": 0.001445,
+            "end_offset_seconds": 8.462527,
+            "duration_seconds": 8.461082,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 1,
+            "started_at": "2026-10-27T11:11:17.883380+00:00",
+            "ended_at": "2026-10-27T11:11:19.310972+00:00",
+            "start_offset_seconds": 8.46486,
+            "end_offset_seconds": 9.892452,
+            "duration_seconds": 1.427592,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 1,
+            "started_at": "2026-10-27T11:11:19.312433+00:00",
+            "ended_at": "2026-10-27T11:11:19.496800+00:00",
+            "start_offset_seconds": 9.893913,
+            "end_offset_seconds": 10.07828,
+            "duration_seconds": 0.184367,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:11:19.497324+00:00",
+            "ended_at": "2026-10-27T11:11:20.761724+00:00",
+            "start_offset_seconds": 10.078804,
+            "end_offset_seconds": 11.343204,
+            "duration_seconds": 1.264401,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 1,
+            "started_at": "2026-10-27T11:11:20.763792+00:00",
+            "ended_at": "2026-10-27T11:11:48.776718+00:00",
+            "start_offset_seconds": 11.345272,
+            "end_offset_seconds": 39.358198,
+            "duration_seconds": 28.012926,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "citation",
+            "label": "Citation Traversal",
+            "execution": 1,
+            "started_at": "2026-10-27T11:11:48.778403+00:00",
+            "ended_at": "2026-10-27T11:11:48.779098+00:00",
+            "start_offset_seconds": 39.359883,
+            "end_offset_seconds": 39.360578,
+            "duration_seconds": 0.000695,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 2,
+            "started_at": "2026-10-27T11:11:48.779775+00:00",
+            "ended_at": "2026-10-27T11:11:57.583969+00:00",
+            "start_offset_seconds": 39.361255,
+            "end_offset_seconds": 48.165449,
+            "duration_seconds": 8.804194,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 2,
+            "started_at": "2026-10-27T11:11:57.586081+00:00",
+            "ended_at": "2026-10-27T11:12:32.628244+00:00",
+            "start_offset_seconds": 48.167561,
+            "end_offset_seconds": 83.209724,
+            "duration_seconds": 35.042163,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "citation",
+            "label": "Citation Traversal",
+            "execution": 2,
+            "started_at": "2026-10-27T11:12:32.630646+00:00",
+            "ended_at": "2026-10-27T11:12:32.632273+00:00",
+            "start_offset_seconds": 83.212126,
+            "end_offset_seconds": 83.213753,
+            "duration_seconds": 0.001627,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 3,
+            "started_at": "2026-10-27T11:12:32.634081+00:00",
+            "ended_at": "2026-10-27T11:12:37.311075+00:00",
+            "start_offset_seconds": 83.215561,
+            "end_offset_seconds": 87.892555,
+            "duration_seconds": 4.676994,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 3,
+            "started_at": "2026-10-27T11:12:37.312620+00:00",
+            "ended_at": "2026-10-27T11:13:12.307924+00:00",
+            "start_offset_seconds": 87.8941,
+            "end_offset_seconds": 122.889404,
+            "duration_seconds": 34.995304,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "verify",
+            "label": "Verify",
+            "execution": 1,
+            "started_at": "2026-10-27T11:13:12.310247+00:00",
+            "ended_at": "2026-10-27T11:13:24.802900+00:00",
+            "start_offset_seconds": 122.891727,
+            "end_offset_seconds": 135.38438,
+            "duration_seconds": 12.492653,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "answer",
+            "label": "Answer Generation",
+            "execution": 1,
+            "started_at": "2026-10-27T11:13:24.804262+00:00",
+            "ended_at": "2026-10-27T11:13:54.862991+00:00",
+            "start_offset_seconds": 135.385742,
+            "end_offset_seconds": 165.444471,
+            "duration_seconds": 30.058729,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "stage_execution_counts": {
+          "intent": 1,
+          "planner": 1,
+          "retrieve": 1,
+          "evaluate": 3,
+          "decide": 3,
+          "citation": 2,
+          "verify": 1,
+          "answer": 1
+        },
+        "execution_path": [
+          "intent",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide",
+          "citation",
+          "evaluate",
+          "decide",
+          "citation",
+          "evaluate",
+          "decide",
+          "verify",
+          "answer"
+        ],
+        "llm_logical_calls": 10,
+        "llm_attempts": 10,
+        "llm_retries": 0,
+        "llm_calls": [
+          {
+            "call": 1,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 2,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 3,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 4,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 5,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 6,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 7,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 8,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 9,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 10,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "planner_evaluation_iterations": 3,
+        "citation_traversal_queries": 2,
+        "first_pass": false,
+        "termination_reason": "iteration_budget_exhausted"
+      }
+    },
+    {
+      "id": "g9",
+      "question": "Compare the evaluation metrics used across the RAG papers in this corpus.",
+      "precision": null,
+      "recall": null,
+      "fact_coverage": null,
+      "performance": {
+        "run_id": "g9",
+        "source": "benchmark",
+        "status": "failure",
+        "started_at": "2026-10-27T11:13:54.872178+00:00",
+        "ended_at": "2026-10-27T11:16:24.622996+00:00",
+        "duration_seconds": 149.750818,
+        "error": {
+          "type": "KeyboardInterrupt",
+          "message": ""
+        },
+        "stage_executions": [
+          {
+            "stage": "intent",
+            "label": "Intent Gate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:13:54.874976+00:00",
+            "ended_at": "2026-10-27T11:14:27.351308+00:00",
+            "start_offset_seconds": 0.002798,
+            "end_offset_seconds": 32.47913,
+            "duration_seconds": 32.476332,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 1,
+            "started_at": "2026-10-27T11:14:27.353118+00:00",
+            "ended_at": "2026-10-27T11:14:31.824037+00:00",
+            "start_offset_seconds": 32.48094,
+            "end_offset_seconds": 36.951859,
+            "duration_seconds": 4.470918,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 1,
+            "started_at": "2026-10-27T11:14:31.825709+00:00",
+            "ended_at": "2026-10-27T11:14:32.009188+00:00",
+            "start_offset_seconds": 36.953531,
+            "end_offset_seconds": 37.13701,
+            "duration_seconds": 0.183479,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:14:32.009714+00:00",
+            "ended_at": "2026-10-27T11:14:43.664234+00:00",
+            "start_offset_seconds": 37.137536,
+            "end_offset_seconds": 48.792056,
+            "duration_seconds": 11.65452,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 1,
+            "started_at": "2026-10-27T11:14:43.665680+00:00",
+            "ended_at": "2026-10-27T11:15:12.699728+00:00",
+            "start_offset_seconds": 48.793502,
+            "end_offset_seconds": 77.82755,
+            "duration_seconds": 29.034048,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 2,
+            "started_at": "2026-10-27T11:15:12.700323+00:00",
+            "ended_at": "2026-10-27T11:15:13.059102+00:00",
+            "start_offset_seconds": 77.828145,
+            "end_offset_seconds": 78.186924,
+            "duration_seconds": 0.358779,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 2,
+            "started_at": "2026-10-27T11:15:13.060602+00:00",
+            "ended_at": "2026-10-27T11:15:13.304909+00:00",
+            "start_offset_seconds": 78.188424,
+            "end_offset_seconds": 78.432731,
+            "duration_seconds": 0.244307,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 2,
+            "started_at": "2026-10-27T11:15:13.305592+00:00",
+            "ended_at": "2026-10-27T11:15:15.032386+00:00",
+            "start_offset_seconds": 78.433414,
+            "end_offset_seconds": 80.160208,
+            "duration_seconds": 1.726794,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 2,
+            "started_at": "2026-10-27T11:15:15.033714+00:00",
+            "ended_at": "2026-10-27T11:15:56.958549+00:00",
+            "start_offset_seconds": 80.161536,
+            "end_offset_seconds": 122.086371,
+            "duration_seconds": 41.924835,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 3,
+            "started_at": "2026-10-27T11:15:56.960856+00:00",
+            "ended_at": "2026-10-27T11:16:00.440393+00:00",
+            "start_offset_seconds": 122.088678,
+            "end_offset_seconds": 125.568215,
+            "duration_seconds": 3.479538,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 3,
+            "started_at": "2026-10-27T11:16:00.442234+00:00",
+            "ended_at": "2026-10-27T11:16:00.681305+00:00",
+            "start_offset_seconds": 125.570056,
+            "end_offset_seconds": 125.809127,
+            "duration_seconds": 0.239071,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 3,
+            "started_at": "2026-10-27T11:16:00.681975+00:00",
+            "ended_at": "2026-10-27T11:16:03.109214+00:00",
+            "start_offset_seconds": 125.809797,
+            "end_offset_seconds": 128.237036,
+            "duration_seconds": 2.427239,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 3,
+            "started_at": "2026-10-27T11:16:03.111293+00:00",
+            "ended_at": "2026-10-27T11:16:24.621427+00:00",
+            "start_offset_seconds": 128.239115,
+            "end_offset_seconds": 149.749249,
+            "duration_seconds": 21.510134,
+            "status": "failure",
+            "error": {
+              "type": "KeyboardInterrupt",
+              "message": ""
+            }
+          }
+        ],
+        "stage_execution_counts": {
+          "intent": 1,
+          "planner": 3,
+          "retrieve": 3,
+          "evaluate": 3,
+          "decide": 3,
+          "citation": 0,
+          "verify": 0,
+          "answer": 0
+        },
+        "execution_path": [
+          "intent",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide"
+        ],
+        "llm_logical_calls": 10,
+        "llm_attempts": 10,
+        "llm_retries": 0,
+        "llm_calls": [
+          {
+            "call": 1,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 2,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 3,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 4,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 5,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 6,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 7,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 8,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 9,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 10,
+            "attempts": 1,
+            "retries": 0,
+            "status": "failure",
+            "error": {
+              "type": "KeyboardInterrupt",
+              "message": ""
+            }
+          }
+        ],
+        "planner_evaluation_iterations": 0,
+        "citation_traversal_queries": 0,
+        "first_pass": true,
+        "termination_reason": "failure"
+      }
+    }
+  ],
+  "stopped_early": true
+}

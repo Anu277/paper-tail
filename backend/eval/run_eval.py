@@ -1,78 +1,52 @@
-"""Runs the golden dataset through the real compiled agent graph and scores
-retrieval/citation accuracy mechanically against expected_paper_ids — no
-fuzzy text grading, just: did the final claims cite the right paper(s), and
-did it avoid citing wrong ones.
+"""Run the golden dataset through the real agent and save quality/performance results.
 
-Run: uv run python -m eval.run_eval
+Run: uv run python -m eval.run_eval --output eval/reports/benchmark.json
 """
 
+from __future__ import annotations
+
+import argparse
 import json
-import time
+import platform
+import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from app.agent.graph import build_graph
+from app.api.routes.research import _initial_state
+from app.config.settings import get_settings
 from app.observability import setup_langsmith
+from app.performance import RunMetrics, observe_run
 from eval.golden_set import GOLDEN_SET
+from eval.metrics import analyze_results, summarize_performance, summarize_quality
 
 setup_langsmith()
 
-REPORT_PATH = Path(__file__).parent / "reports" / "latest.json"
-
-
-def _initial_state(question: str) -> dict:
-    return {
-        "question": question,
-        "sub_questions": [],
-        "search_history": [],
-        "search_methods": [],
-        "year_from": None,
-        "year_to": None,
-        "evidence": [],
-        "claims": [],
-        "claims_by_paper": {},
-        "contradictions": [],
-        "missing": [],
-        "iteration": 0,
-        "intent": "",
-        "decision": "",
-        "target_paper_id": None,
-        "final_report": "",
-        "trace": "",
-    }
+DEFAULT_REPORT_PATH = Path(__file__).parent / "reports" / "benchmark.json"
 
 
 def score_case(case: dict, final_state: dict) -> dict:
     expected = set(case["expected_paper_ids"])
     cited = set(final_state["claims_by_paper"].keys())
-
     true_positives = expected & cited
-    false_negatives = expected - cited  # expected but never cited — a miss
-    false_positives = cited - expected  # cited but not expected — possibly wrong
+    false_negatives = expected - cited
+    false_positives = cited - expected
 
     if expected:
         precision = len(true_positives) / len(cited) if cited else 0.0
         recall = len(true_positives) / len(expected)
     else:
-        # Adversarial cases (e.g. g11): nothing SHOULD be cited. Citing
-        # nothing is a perfect score; citing anything is a real failure
-        # (a fabricated answer dressed up with a real paper_id), not a
-        # partial-credit situation the normal formula would represent
-        # honestly (it would divide by zero or silently read as 0.0).
         precision = 1.0 if not cited else 0.0
         recall = 1.0
 
     report_lower = final_state["final_report"].lower()
     expected_facts = case["expected_facts"]
-    facts_found = [f for f in expected_facts if f.lower() in report_lower]
-    facts_missing = [f for f in expected_facts if f.lower() not in report_lower]
+    facts_found = [fact for fact in expected_facts if fact.lower() in report_lower]
+    facts_missing = [fact for fact in expected_facts if fact.lower() not in report_lower]
     fact_coverage = len(facts_found) / len(expected_facts) if expected_facts else None
-
-    # Evidence.source == "citation" is the one reliable signal that
-    # citation_node actually ran at some point in this run — target_paper_id
-    # in final_state only reflects the LAST decision, so a run that used
-    # citation traversal mid-loop but then answered "enough" would look
-    # like it never happened if we checked that field instead.
-    citation_fired = any(e.get("source") == "citation" for e in final_state["evidence"])
+    citation_fired = any(
+        evidence.get("source") == "citation" for evidence in final_state["evidence"]
+    )
 
     return {
         "id": case["id"],
@@ -89,87 +63,196 @@ def score_case(case: dict, final_state: dict) -> dict:
         "fact_coverage": round(fact_coverage, 3) if fact_coverage is not None else None,
         "expects_citation": case["expects_citation"],
         "citation_fired": citation_fired,
-        "citation_check_ok": citation_fired == case["expects_citation"]
-        if case["expects_citation"]
-        else True,  # expects_citation=False is a soft hint, not a hard fail if it fires anyway
+        "citation_check_ok": (
+            citation_fired == case["expects_citation"] if case["expects_citation"] else True
+        ),
         "iterations": final_state["iteration"],
         "decision": final_state["decision"],
         "final_report": final_state["final_report"],
     }
 
 
-def summarize(results: list[dict]) -> dict:
-    fact_scores = [r["fact_coverage"] for r in results if r["fact_coverage"] is not None]
-    return {
-        "n_cases": len(results),
-        "avg_precision": round(sum(r["precision"] for r in results) / len(results), 3),
-        "avg_recall": round(sum(r["recall"] for r in results) / len(results), 3),
-        "avg_fact_coverage": round(sum(fact_scores) / len(fact_scores), 3) if fact_scores else None,
-        "citation_checks_passed": f"{sum(1 for r in results if r['citation_check_ok'])}/{len(results)}",
-        "avg_iterations": round(sum(r["iterations"] for r in results) / len(results), 2),
-        "total_elapsed_seconds": round(sum(r["elapsed_seconds"] for r in results), 1),
-    }
-
-
-def _save_report(results: list[dict], stopped_early: bool, error: str | None = None) -> None:
-    # Written after EVERY case, not just at the end — a case N+1 crash (a
-    # real Groq daily-token-quota 429 killed a run mid-way once) must not
-    # lose the N cases that already completed and were already paid for.
-    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "summary": summarize(results) if results else None,
+def build_report(results: list[dict], requested_cases: int, stopped_early: bool) -> dict:
+    settings = get_settings()
+    performance = summarize_performance(results)
+    quality = summarize_quality(results)
+    completed = performance["successful_completions"]
+    resume_bullets = []
+    if completed:
+        end_to_end = performance["end_to_end"]
+        quality_overall = quality["overall"]
+        resume_bullets = [
+            (
+                f"Instrumented an 8-stage LangGraph RAG pipeline and benchmarked {completed} "
+                f"successful golden-set queries at P50 {end_to_end['p50_seconds']:.2f}s, "
+                f"P90 {end_to_end['p90_seconds']:.2f}s, and P99 {end_to_end['p99_seconds']:.2f}s "
+                "end-to-end latency (nearest-rank, sample-specific)."
+            ),
+            (
+                f"Measured answer quality on {quality_overall['evaluated_queries']} completed "
+                f"queries: precision {quality_overall['avg_precision']}, recall "
+                f"{quality_overall['avg_recall']}, fact coverage "
+                f"{quality_overall['avg_fact_coverage']}, and citation checks "
+                f"{quality_overall['citation_checks_passed']}/"
+                f"{quality_overall['citation_checks_total']} (does not imply broader generalization)."
+            ),
+        ]
+    report = {
+        "schema_version": 1,
+        "generated_at": datetime.now(UTC).isoformat(),
+        "methodology": {
+            "dataset": "eval.golden_set.GOLDEN_SET",
+            "requested_cases": requested_cases,
+            "percentile_method": "nearest-rank; P99 is the maximum for samples under 100",
+            "timer": "time.perf_counter_ns monotonic wall-clock",
+            "includes": [
+                "all LangGraph node execution",
+                "retrieval/index loading",
+                "model initialization when incurred during the measured query",
+                "LLM network requests and retry backoff",
+            ],
+            "excludes": ["FastAPI request parsing", "HTTP response transfer to client"],
+            "cold_start_policy": "one process; first query includes lazy initialization/cold caches",
+            "model": settings.groq_model,
+            "python": platform.python_version(),
+            "platform": platform.platform(),
+        },
+        "performance": performance,
+        "quality": quality,
+        "analysis": analyze_results(results, performance),
+        "suggested_resume_bullets": resume_bullets,
         "results": results,
         "stopped_early": stopped_early,
     }
-    if error:
-        payload["error"] = error
-    REPORT_PATH.write_text(json.dumps(payload, indent=2))
+    return report
+
+
+def render_markdown(report: dict) -> str:
+    performance = report["performance"]
+    quality = report["quality"]["overall"]
+    latency = performance["end_to_end"]
+    bottlenecks = report["analysis"]["stage_bottlenecks_by_p99"][:3]
+    lines = [
+        "# PaperTail Benchmark Report",
+        "",
+        "## Methodology",
+        "",
+        f"- Dataset: `{report['methodology']['dataset']}` ({report['methodology']['requested_cases']} requested queries).",
+        f"- Timer: {report['methodology']['timer']}.",
+        f"- Percentiles: {report['methodology']['percentile_method']}.",
+        "- Includes graph execution, lazy initialization, retrieval, LLM network time, and retry backoff.",
+        "- Excludes FastAPI parsing and client response-transfer time; the first query includes cold caches.",
+        "",
+        "## Results",
+        "",
+        f"- Completed: {performance['successful_completions']}/{performance['queries']}; failures: {performance['failed_completions']}; timeouts: {len(performance['timeout_query_ids'])}.",
+        f"- End-to-end latency: P50={latency['p50_seconds']}s, P90={latency['p90_seconds']}s, P99={latency['p99_seconds']}s.",
+        f"- Quality ({quality['evaluated_queries']} evaluated): precision={quality['avg_precision']}, recall={quality['avg_recall']}, fact coverage={quality['avg_fact_coverage']}, citation checks={quality['citation_checks_passed']}/{quality['citation_checks_total']}.",
+        "",
+        "## Bottlenecks",
+        "",
+    ]
+    lines.extend(
+        f"- {item['label']}: P50={item['p50_seconds']}s, P99={item['p99_seconds']}s across {item['executions']} executions."
+        for item in bottlenecks
+    )
+    lines.extend(
+        [
+            "",
+            "## Limitations",
+            "",
+            f"- {report['analysis']['p99_interpretation']}",
+            "- Quality results apply only to the checked-in golden set and current corpus/model configuration.",
+            "- This run is sequential and does not measure concurrent-load throughput or queueing.",
+            "",
+            "## Resume Bullets",
+            "",
+        ]
+    )
+    lines.extend(f"- {bullet}" for bullet in report["suggested_resume_bullets"])
+    return "\n".join(lines) + "\n"
+
+
+def save_report(path: Path, results: list[dict], requested_cases: int, stopped_early: bool) -> None:
+    report = build_report(results, requested_cases, stopped_early)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(report, indent=2),
+        encoding="utf-8",
+    )
+    path.with_suffix(".md").write_text(render_markdown(report), encoding="utf-8")
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, default=DEFAULT_REPORT_PATH)
+    parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument(
+        "--continue-on-error",
+        action="store_true",
+        help="Continue after a failed case; disabled by default to avoid burning quota.",
+    )
+    return parser.parse_args()
 
 
 def main() -> None:
+    args = parse_args()
+    cases = GOLDEN_SET[: args.limit] if args.limit else GOLDEN_SET
     graph = build_graph()
-    results = []
+    results: list[dict] = []
+    stopped_early = False
 
-    for i, case in enumerate(GOLDEN_SET, start=1):
-        print(f"[{i}/{len(GOLDEN_SET)}] {case['id']}: {case['question'][:70]!r}")
-        start = time.monotonic()
+    for index, case in enumerate(cases, start=1):
+        print(f"[{index}/{len(cases)}] {case['id']}: {case['question'][:70]!r}")
+        metrics = RunMetrics(source="benchmark", run_id=case["id"])
         try:
-            final_state = graph.invoke(
-                _initial_state(case["question"]),
-                config={"run_name": f"eval: {case['id']}", "tags": ["eval", case["id"]]},
+            with observe_run(metrics):
+                final_state = graph.invoke(
+                    _initial_state(case["question"]),
+                    config={
+                        "run_name": f"eval: {case['id']}",
+                        "tags": ["eval", case["id"]],
+                    },
+                )
+        except BaseException as error:
+            metrics.finish(error=error)
+            results.append(
+                {
+                    "id": case["id"],
+                    "question": case["question"],
+                    "precision": None,
+                    "recall": None,
+                    "fact_coverage": None,
+                    "performance": metrics.to_dict(),
+                }
             )
-        except Exception as e:  # noqa: BLE001 — must save what's already completed before propagating
-            elapsed = time.monotonic() - start
-            print(f"  FAILED after {elapsed:.1f}s: {e}")
-            _save_report(results, stopped_early=True, error=str(e))
-            print(f"\n{len(results)}/{len(GOLDEN_SET)} cases completed and saved to {REPORT_PATH} before the failure.")
-            raise
-        elapsed = time.monotonic() - start
+            print(f"  FAILED after {metrics.to_dict()['duration_seconds']:.1f}s: {error}")
+            save_report(args.output, results, len(cases), stopped_early=not args.continue_on_error)
+            if not args.continue_on_error:
+                stopped_early = True
+                break
+            continue
+
+        metrics.finish(final_state=final_state)
         result = score_case(case, final_state)
-        result["elapsed_seconds"] = round(elapsed, 1)
+        result["performance"] = metrics.to_dict()
         results.append(result)
         print(
             f"  precision={result['precision']} recall={result['recall']} "
-            f"fact_coverage={result['fact_coverage']} "
-            f"iterations={result['iterations']} ({elapsed:.1f}s)"
+            f"fact_coverage={result['fact_coverage']} iterations={result['iterations']} "
+            f"({result['performance']['duration_seconds']:.1f}s)"
         )
-        if result["false_negatives"]:
-            print(f"  MISSED expected paper(s): {result['false_negatives']}")
-        if result["false_positives"]:
-            print(f"  UNEXPECTED paper(s) cited: {result['false_positives']}")
-        if result["facts_missing"]:
-            print(f"  MISSED expected fact(s): {result['facts_missing']}")
-        if not result["citation_check_ok"]:
-            print(
-                f"  CITATION CHECK FAILED: expected_citation={result['expects_citation']} "
-                f"actual={result['citation_fired']}"
-            )
-        _save_report(results, stopped_early=False)
+        save_report(args.output, results, len(cases), stopped_early=False)
 
-    print("\n=== SUMMARY ===")
-    for k, v in summarize(results).items():
-        print(f"{k}: {v}")
-    print(f"\nFull report saved to {REPORT_PATH}")
+    save_report(args.output, results, len(cases), stopped_early=stopped_early)
+    report = build_report(results, len(cases), stopped_early)
+    print("\n=== PERFORMANCE ===")
+    print(json.dumps(report["performance"], indent=2))
+    print("\n=== QUALITY ===")
+    print(json.dumps(report["quality"], indent=2))
+    print(f"\nFull report saved to {args.output}")
+    if stopped_early:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
