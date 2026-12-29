@@ -3,6 +3,7 @@ import json
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
+from app.api.errors import friendly_error
 from app.api.schemas import CorpusBuildRequest, CorpusPaper, CorpusResponse
 from app.ingestion.pipeline import run_ingestion
 from app.knowledge.metadata_store import load_metadata
@@ -42,7 +43,7 @@ def _corpus_build_events(topic: str, count: int):
                 yield _sse({"type": "stage", "stage": item})
         yield _sse({"type": "done"})
     except Exception as e:  # noqa: BLE001 — any failure must reach the client as a real SSE event
-        yield _sse({"type": "error", "message": str(e)})
+        yield _sse({"type": "error", "message": friendly_error(e)})
 
 
 @router.post("/corpus/build/stream")
