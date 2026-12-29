@@ -1,4 +1,5 @@
 import json
+import logging
 import uuid
 from functools import lru_cache
 
@@ -6,9 +7,12 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from app.agent.graph import build_graph
+from app.api.errors import friendly_error
 from app.api.schemas import ClaimResponse, ResearchRequest, ResearchResponse
+from app.performance import RunMetrics, observe_run
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @lru_cache
@@ -46,10 +50,19 @@ def research(request: ResearchRequest) -> ResearchResponse:
     streaming to the frontend is a later design piece, not this endpoint.
     """
     graph = get_compiled_graph()
-    final_state = graph.invoke(
-        _initial_state(request.question),
-        config={"run_name": f"chat: {request.question[:60]}", "tags": ["chat"]},
-    )
+    metrics = RunMetrics(source="api", run_id=str(uuid.uuid4()))
+    try:
+        with observe_run(metrics):
+            final_state = graph.invoke(
+                _initial_state(request.question),
+                config={"run_name": f"chat: {request.question[:60]}", "tags": ["chat"]},
+            )
+    except BaseException as error:
+        metrics.finish(error=error)
+        logger.info("performance_metrics=%s", json.dumps(metrics.to_dict()))
+        raise
+    metrics.finish(final_state=final_state)
+    logger.info("performance_metrics=%s", json.dumps(metrics.to_dict()))
     return ResearchResponse(
         question=request.question,
         final_report=final_state["final_report"],
@@ -93,6 +106,8 @@ def _sse(payload: dict) -> str:
 
 def _stream_events(question: str):
     graph = get_compiled_graph()
+    metrics = RunMetrics(source="api_stream", run_id=str(uuid.uuid4()))
+    metrics_logged = False
     # Display-iteration counter: starts at 1, bumped right after a "decide"
     # step (using the real iteration count decision_node itself just
     # returned, +1) so every step that follows — whether the graph looped
@@ -101,9 +116,23 @@ def _stream_events(question: str):
     # deciding for, not the round it just kicked off.
     iteration = 1
     try:
+        final_state = _initial_state(question)
         stream_config = {"run_name": f"chat: {question[:60]}", "tags": ["chat", "stream"]}
-        for chunk in graph.stream(_initial_state(question), stream_mode="updates", config=stream_config):
+        graph_events = iter(
+            graph.stream(_initial_state(question), stream_mode="updates", config=stream_config)
+        )
+        while True:
+            try:
+                # A sync SSE generator is suspended after every yield. Re-enter
+                # the ContextVar for each LangGraph advance so concurrent streams
+                # cannot inherit or lose another request's recorder.
+                with observe_run(metrics):
+                    chunk = next(graph_events)
+            except StopIteration:
+                break
+
             node_name, delta = next(iter(chunk.items()))
+            final_state.update(delta)
             kind = _NODE_KIND[node_name]
 
             if kind == "decision":
@@ -137,9 +166,19 @@ def _stream_events(question: str):
             if delta.get("final_report"):
                 yield _sse({"type": "answer", "markdown": delta["final_report"]})
 
+        metrics.finish(final_state=final_state)
+        logger.info("performance_metrics=%s", json.dumps(metrics.to_dict()))
+        metrics_logged = True
         yield _sse({"type": "done"})
     except Exception as e:  # noqa: BLE001 — any failure must reach the client as a real SSE event, not a silently dropped connection
-        yield _sse({"type": "error", "message": str(e)})
+        metrics.finish(error=e)
+        logger.info("performance_metrics=%s", json.dumps(metrics.to_dict()))
+        metrics_logged = True
+        yield _sse({"type": "error", "message": friendly_error(e)})
+    finally:
+        if not metrics_logged:
+            metrics.finish(error=RuntimeError("stream terminated before completion"))
+            logger.info("performance_metrics=%s", json.dumps(metrics.to_dict()))
 
 
 @router.post("/research/stream")

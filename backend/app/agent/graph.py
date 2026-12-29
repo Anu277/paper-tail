@@ -11,6 +11,7 @@ from app.agent.nodes import (
     verify_node,
 )
 from app.agent.state import ResearchState
+from app.performance import instrument_stage
 
 MAX_ITERATIONS = 3  # safety cap — real stopping logic is decision_node's job,
 # this only exists so a stuck "missing" loop can't burn API calls forever.
@@ -47,14 +48,14 @@ def route_after_decision(state: ResearchState) -> str:
 
 def build_graph():
     g = StateGraph(ResearchState)
-    g.add_node("intent", intent_node)
-    g.add_node("planner", planner_node)
-    g.add_node("retrieve", retrieve_node)
-    g.add_node("evaluate", evaluator_node)
-    g.add_node("decide", decision_node)
-    g.add_node("citation", citation_node)
-    g.add_node("verify", verify_node)
-    g.add_node("answer", answer_node)
+    g.add_node("intent", instrument_stage("intent", intent_node))
+    g.add_node("planner", instrument_stage("planner", planner_node))
+    g.add_node("retrieve", instrument_stage("retrieve", retrieve_node))
+    g.add_node("evaluate", instrument_stage("evaluate", evaluator_node))
+    g.add_node("decide", instrument_stage("decide", decision_node))
+    g.add_node("citation", instrument_stage("citation", citation_node))
+    g.add_node("verify", instrument_stage("verify", verify_node))
+    g.add_node("answer", instrument_stage("answer", answer_node))
 
     g.set_entry_point("intent")
     g.add_conditional_edges("intent", route_after_intent)
