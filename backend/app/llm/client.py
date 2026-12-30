@@ -33,11 +33,13 @@ def _build_gemini(max_retries: int | None = None) -> BaseChatModel:
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     settings = get_settings()
+    effort = settings.gemini_reasoning_effort
     return ChatGoogleGenerativeAI(
         model=settings.gemini_model,
         google_api_key=settings.gemini_api_key,
         temperature=0,
         max_output_tokens=4096,
+        **({} if effort == "default" else {"reasoning_effort": effort}),
         **_retry_kwargs(max_retries),
     )
 

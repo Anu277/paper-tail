@@ -156,6 +156,14 @@ class PrimaryRetryTests(unittest.TestCase):
         self.assertIsNone(fallback)
         self.assertEqual(primary.max_retries, 6)
 
+    def test_gemini_thinks_minimally_by_default(self) -> None:
+        primary, _ = self._llms(gemini_api_key="k")
+        self.assertEqual(primary.reasoning_effort, "minimal")
+
+    def test_gemini_reasoning_effort_default_sends_nothing(self) -> None:
+        primary, _ = self._llms(gemini_api_key="k", gemini_reasoning_effort="default")
+        self.assertIsNone(primary.reasoning_effort)
+
 
 
 class FallbackWiringTests(unittest.TestCase):

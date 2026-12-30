@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     #   uv run python -m scripts.list_gemini_models
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.5-flash-lite"
+    # How long Gemini may think before answering. Gemini 3 models think by
+    # default and decide per call how long; on PaperTail's planner/decide steps
+    # that measured 7-11s vs ~1s at "minimal", with identical answers on a
+    # 10-case quality test (prompt injections, trap claims, contradictions).
+    # "default" sends nothing and lets the model decide.
+    gemini_reasoning_effort: Literal["minimal", "low", "medium", "high", "default"] = (
+        "minimal"
+    )
     openalex_email: str = ""
     openalex_api_key: str = ""
 
