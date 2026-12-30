@@ -1,15 +1,27 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from groq import GroqError
 
 from app.api.routes.corpus import router as corpus_router
 from app.api.routes.research import router as research_router
+from app.knowledge.vector_store import get_embeddings
 from app.llm.client import get_llm
 from app.observability import setup_tracing
 
 setup_tracing()
 
-app = FastAPI(title="Research Paper Agent")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Loading BGE-M3 on CPU takes ~14s; do it once at startup so the first
+    # question doesn't pay for it inside its retrieve step.
+    get_embeddings()
+    yield
+
+
+app = FastAPI(title="Research Paper Agent", lifespan=lifespan)
 
 # Frontend (Vite/TanStack dev server) runs on a different port than this API
 # during local dev — the browser blocks cross-origin fetches without this.

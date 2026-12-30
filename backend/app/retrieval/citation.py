@@ -1,5 +1,6 @@
 from app.agent.state import Evidence
 from app.knowledge.citation_graph import edges_from
+from app.observability import traced
 
 # Real design constraint (flagged before building this): naive "fetch the
 # cited paper, then follow its citations too" recurses effectively
@@ -10,6 +11,7 @@ from app.knowledge.citation_graph import edges_from
 MAX_CITATIONS_PER_CALL = 3
 
 
+@traced("citation_traverse")
 def traverse(paper_id: str) -> list[Evidence]:
     """Fig.01 stage 6 — citation traversal.
 

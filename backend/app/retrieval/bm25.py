@@ -1,11 +1,18 @@
 from app.agent.state import Evidence
 from app.knowledge.bm25_store import load_bm25
+from app.observability import traced
 
 
+@traced("load_bm25_index", capture_output=False)
+def _load_bm25():
+    return load_bm25()
+
+
+@traced("bm25_search")
 def search(query: str, k: int = 4) -> list[Evidence]:
     """Fig.01 stage 4.2 — BM25 keyword search over the same chunks as
     semantic.py, best for exact terms/IDs/codes rather than paraphrase."""
-    retriever = load_bm25()
+    retriever = _load_bm25()
     retriever.k = k
     results = retriever.invoke(query)
     return [
