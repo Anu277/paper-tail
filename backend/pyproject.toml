@@ -24,6 +24,7 @@ dependencies = [
     "requests>=2.32",
     "stop-words>=2025.11.4",
     "langchain-google-genai>=4.6.1",
+    "traceroot>=0.6.0",
 ]
 
 [tool.uv]

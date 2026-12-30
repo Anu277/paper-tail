@@ -23,11 +23,12 @@ class Settings(BaseSettings):
     openalex_email: str = ""
     openalex_api_key: str = ""
 
-    # LangSmith tracing — optional. Blank key = tracing off, zero behavior
-    # change (LangChain/LangGraph check LANGSMITH_TRACING before doing any
-    # work, so this costs nothing when unset). Free tier at smith.langchain.com.
-    langsmith_api_key: str = ""
-    langsmith_project: str = "paper-tail"
+    # traceroot tracing — optional. Blank key = tracing off, zero behavior
+    # change. The key is per traceroot project (create one in the project's
+    # settings at app.traceroot.ai). Host URL blank = traceroot cloud; set it
+    # only for a self-hosted traceroot.
+    traceroot_api_key: str = ""
+    traceroot_host_url: str = ""
 
 
     @model_validator(mode="after")

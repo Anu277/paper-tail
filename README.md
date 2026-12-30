@@ -32,7 +32,7 @@ diagrams, and `FRONTEND_UI_DESIGN.md` for the UI spec.
 | `GROQ_API_KEY` | **Yes** | [console.groq.com](https://console.groq.com) (free tier) | Every LLM call in the agent — planning, evaluating, deciding, writing answers |
 | `OPENALEX_EMAIL` | No, but recommended | your own email | Joins OpenAlex's "polite pool" for citation resolution, higher anonymous rate limit |
 | `OPENALEX_API_KEY` | No | [openalex.org](https://openalex.org) | Without it, citation resolution is capped at ~100 requests/day (a hard quota, not a retryable throttle) — a real key raises this to 10,000/day |
-| `LANGSMITH_API_KEY` | No | [smith.langchain.com](https://smith.langchain.com) (free tier) | Enables full tracing — see [Observability](#observability) below. Leaves everything unchanged if left blank |
+| `TRACEROOT_API_KEY` | No | [app.traceroot.ai](https://app.traceroot.ai) (free tier) — a project API key | Enables full tracing — see [Observability](#observability) below. Leaves everything unchanged if left blank |
 
 Nothing else needs a key — arXiv's API is free/keyless, and embeddings
 run locally (BAAI/bge-m3, downloaded once by Hugging Face on first use).
@@ -129,20 +129,21 @@ without a backend running, but it's not talking to your real papers.
 
 ## Observability
 
-Set `LANGSMITH_API_KEY` (see [API keys you need](#api-keys-you-need)) and
-every chat message and eval run gets traced to your LangSmith project
-automatically — no code changes, LangChain/LangGraph instrument
-themselves from the env var alone.
+Tracing uses [traceroot](https://github.com/traceroot-ai/traceroot), an
+open-source observability platform built on OpenTelemetry. Set
+`TRACEROOT_API_KEY` (see [API keys you need](#api-keys-you-need)) and every
+chat message and eval run is traced to your traceroot project. To use a
+self-hosted traceroot, also set `TRACEROOT_HOST_URL`.
 
 What shows up: the full LangGraph execution as a trace tree (every node —
 intent, planner, retrieve, evaluate, decide, citation, verify, answer —
 including every loop iteration, in the order it actually ran), the exact
-prompt and completion for each LLM call with token counts, per-node
-latency, and project-wide aggregate token usage over time. Runs are
-tagged (`chat` for live requests, `eval` + the case ID for eval runs) so
-you can filter to, say, every historical run of one specific eval
-question. A failed run — like a rate-limit error — shows up as a real
-failed trace with the exact call that triggered it, not just a log line.
+prompt and completion for each LLM call (Groq, or Gemini when the fallback
+takes over) with token counts and cost, and per-node latency. Each trace is
+named after the run (`chat: <question>` for live requests, `eval: <case id>`
+for eval runs), and spans carry tags (`chat`, `stream`, or `eval` + the case
+ID). A failed run — like a rate-limit error — shows up as a real failed
+trace with the exact call that triggered it, not just a log line.
 
 ## Screenshots
 

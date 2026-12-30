@@ -9,6 +9,7 @@ from fastapi.responses import StreamingResponse
 from app.agent.graph import build_graph
 from app.api.errors import friendly_error
 from app.api.schemas import ClaimResponse, ResearchRequest, ResearchResponse
+from app.observability import trace_tags
 from app.performance import RunMetrics, observe_run
 
 router = APIRouter()
@@ -52,7 +53,7 @@ def research(request: ResearchRequest) -> ResearchResponse:
     graph = get_compiled_graph()
     metrics = RunMetrics(source="api", run_id=str(uuid.uuid4()))
     try:
-        with observe_run(metrics):
+        with observe_run(metrics), trace_tags("chat"):
             final_state = graph.invoke(
                 _initial_state(request.question),
                 config={"run_name": f"chat: {request.question[:60]}", "tags": ["chat"]},
@@ -126,7 +127,7 @@ def _stream_events(question: str):
                 # A sync SSE generator is suspended after every yield. Re-enter
                 # the ContextVar for each LangGraph advance so concurrent streams
                 # cannot inherit or lose another request's recorder.
-                with observe_run(metrics):
+                with observe_run(metrics), trace_tags("chat", "stream"):
                     chunk = next(graph_events)
             except StopIteration:
                 break

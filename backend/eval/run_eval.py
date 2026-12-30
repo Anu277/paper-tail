@@ -15,12 +15,12 @@ from pathlib import Path
 from app.agent.graph import build_graph
 from app.api.routes.research import _initial_state
 from app.config.settings import get_settings
-from app.observability import setup_langsmith
+from app.observability import setup_tracing, trace_tags
 from app.performance import RunMetrics, observe_run
 from eval.golden_set import GOLDEN_SET
 from eval.metrics import analyze_results, summarize_performance, summarize_quality
 
-setup_langsmith()
+setup_tracing()
 
 DEFAULT_REPORT_PATH = Path(__file__).parent / "reports" / "benchmark.json"
 
@@ -206,7 +206,7 @@ def main() -> None:
         print(f"[{index}/{len(cases)}] {case['id']}: {case['question'][:70]!r}")
         metrics = RunMetrics(source="benchmark", run_id=case["id"])
         try:
-            with observe_run(metrics):
+            with observe_run(metrics), trace_tags("eval", case["id"]):
                 final_state = graph.invoke(
                     _initial_state(case["question"]),
                     config={
