@@ -1,0 +1,369 @@
+<title>Paper Tail Internals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Layout concept: a single scrolling technical dossier — a compact flow
+     diagram up top, then five numbered sections that read top-to-bottom
+     in the same order a request actually travels through the system. */
+  :root{
+    --bg:#faf9f7; --surface:#ffffff; --surface-2:#f4f1e8; --surface-3:#eee8d8;
+    --border:#ddd5e7; --border-strong:#8c93ab;
+    --text:#241b2e; --text-muted:#5b5566;
+    --accent:#d4621a; --accent-soft:#d4621a14; --accent-border:#d4621a55;
+    --llm:#6b3fa0; --llm-soft:#6b3fa014; --llm-border:#6b3fa055;
+    --mono-line:#6b6478;
+    --mech-soft:#eef1ea; --mech-border:#9cae8a;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#131217; --surface:#1b1a21; --surface-2:#211f28; --surface-3:#27242f;
+      --border:#352f40; --border-strong:#5c5468;
+      --text:#eee9f2; --text-muted:#a79fb5;
+      --accent:#ff9a4d; --accent-soft:#ff9a4d1c; --accent-border:#ff9a4d55;
+      --llm:#b79aea; --llm-soft:#b79aea1c; --llm-border:#b79aea55;
+      --mono-line:#a79fb5;
+      --mech-soft:#1e2420; --mech-border:#4c6a40;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#131217; --surface:#1b1a21; --surface-2:#211f28; --surface-3:#27242f;
+    --border:#352f40; --border-strong:#5c5468;
+    --text:#eee9f2; --text-muted:#a79fb5;
+    --accent:#ff9a4d; --accent-soft:#ff9a4d1c; --accent-border:#ff9a4d55;
+    --llm:#b79aea; --llm-soft:#b79aea1c; --llm-border:#b79aea55;
+    --mono-line:#a79fb5;
+    --mech-soft:#1e2420; --mech-border:#4c6a40;
+    color-scheme: dark;
+  }
+
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-inline: max(16px, env(safe-area-inset-left,0px));
+  }
+  .page{ max-width:900px; margin:0 auto; padding-block:56px 80px; }
+  .mono{ font-family:"IBM Plex Mono", ui-monospace, monospace; }
+
+  .eyebrow{
+    font-family:"IBM Plex Mono", monospace; font-size:12px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--accent); margin:0 0 10px;
+  }
+  h1{
+    font-size:clamp(26px,4vw,36px); font-weight:700; line-height:1.15;
+    letter-spacing:-.01em; margin:0 0 14px; text-wrap:balance; max-width:20ch;
+  }
+  .lede{ font-size:16px; line-height:1.65; color:var(--text-muted); max-width:68ch; margin:0; }
+  .lede strong{ color:var(--text); font-weight:600; }
+
+  section{ margin-top:56px; padding-top:40px; border-top:1px solid var(--border); }
+  section:first-of-type{ border-top:none; margin-top:40px; padding-top:0; }
+  .sec-head{ display:flex; align-items:baseline; gap:12px; margin-bottom:18px; }
+  .sec-num{
+    font-family:"IBM Plex Mono",monospace; font-size:13px; font-weight:600;
+    color:var(--accent); flex-shrink:0;
+  }
+  h2{ font-size:21px; font-weight:600; margin:0; letter-spacing:-.01em; }
+  .sec-intro{ font-size:14.5px; line-height:1.7; color:var(--text-muted); max-width:66ch; margin:0 0 24px; }
+  .sec-intro strong{ color:var(--text); font-weight:600; }
+  code{ font-family:"IBM Plex Mono",monospace; font-size:.92em; background:var(--surface-2); padding:1px 6px; border-radius:4px; color:var(--text); }
+
+  /* ---- flow diagram ---- */
+  .diagram-frame{ background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; overflow-x:auto; }
+  .diagram-frame svg{ display:block; width:100%; height:auto; min-width:560px; }
+  svg text{ font-family:"IBM Plex Sans",sans-serif; fill:var(--text); }
+  svg .mono{ font-family:"IBM Plex Mono",monospace; }
+  svg .node-title{ font-weight:600; }
+  svg .node-sub{ fill:var(--text-muted); font-size:10.5px; }
+  svg .box{ fill:var(--surface); stroke:var(--border-strong); stroke-width:1.5; }
+  svg .box-llm{ stroke:var(--llm-border); stroke-width:2; }
+  svg .box-mech{ stroke:var(--mech-border); stroke-width:2; }
+  svg .box-accent{ fill:var(--accent-soft); stroke:var(--accent); stroke-width:2; }
+  svg .box-cond{ fill:var(--surface-2); stroke:var(--border-strong); stroke-width:1.5; stroke-dasharray:5 4; }
+  svg .edge{ fill:none; stroke:var(--mono-line); stroke-width:1.5; }
+  svg .edge-loop{ fill:none; stroke:var(--mono-line); stroke-width:1.5; stroke-dasharray:6 5; }
+  svg .edge-label{ font-family:"IBM Plex Mono",monospace; font-size:9.5px; fill:var(--text-muted); }
+  svg .chip{ font-family:"IBM Plex Mono",monospace; font-size:9px; font-weight:600; letter-spacing:.04em; }
+  svg .chip-llm{ fill:var(--llm-soft); stroke:var(--llm-border); stroke-width:1.2; }
+  svg .chip-llm text{ fill:var(--llm); }
+  svg .chip-mech{ fill:var(--mech-soft); stroke:var(--mech-border); stroke-width:1.2; }
+  svg .chip-mech text{ fill:#4c7a3c; }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) svg .chip-mech text{ fill:#8fc97a; } }
+  :root[data-theme="dark"] svg .chip-mech text{ fill:#8fc97a; }
+
+  .legend{ display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:14px; font-size:12px; color:var(--text-muted); }
+  .legend-item{ display:flex; align-items:center; gap:7px; }
+  .legend-dot{ width:11px; height:11px; border-radius:3px; flex-shrink:0; }
+
+  /* ---- node cards ---- */
+  .node-grid{ display:grid; gap:10px; }
+  .node-card{
+    display:grid; grid-template-columns:auto auto 1fr; gap:4px 14px;
+    padding:14px 16px; background:var(--surface); border:1px solid var(--border);
+    border-radius:10px; align-items:start;
+  }
+  .node-id{ font-family:"IBM Plex Mono",monospace; font-size:11px; color:var(--text-muted); padding-top:2px; }
+  .node-name{ font-weight:600; font-size:14.5px; grid-column:2; }
+  .node-chip{
+    grid-row:1; justify-self:start; font-family:"IBM Plex Mono",monospace; font-size:9.5px;
+    font-weight:600; letter-spacing:.04em; padding:2px 7px; border-radius:5px; white-space:nowrap;
+  }
+  .node-chip.llm{ background:var(--llm-soft); border:1px solid var(--llm-border); color:var(--llm); }
+  .node-chip.mech{ background:var(--mech-soft); border:1px solid var(--mech-border); color:#4c7a3c; }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .node-chip.mech{ color:#8fc97a; } }
+  :root[data-theme="dark"] .node-chip.mech{ color:#8fc97a; }
+  .node-desc{ grid-column:1/-1; font-size:13.5px; line-height:1.6; color:var(--text-muted); margin:2px 0 0; }
+  .node-desc strong{ color:var(--text); font-weight:600; }
+
+  /* ---- metric tiles ---- */
+  .metrics{ display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-bottom:22px; }
+  .metric{ background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 14px 12px; }
+  .metric-val{ font-family:"IBM Plex Mono",monospace; font-size:24px; font-weight:600; color:var(--accent); font-variant-numeric:tabular-nums; }
+  .metric-label{ font-size:11px; color:var(--text-muted); margin-top:3px; letter-spacing:.02em; }
+
+  .fact-list{ display:grid; gap:10px; margin:0; padding:0; list-style:none; }
+  .fact-item{ display:grid; grid-template-columns:auto 1fr; gap:12px; padding:12px 14px; background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:8px; }
+  .fact-item.gap{ border-left-color:var(--border-strong); opacity:.85; }
+  .fact-tag{ font-family:"IBM Plex Mono",monospace; font-size:10px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); white-space:nowrap; padding-top:1px; }
+  .fact-item.gap .fact-tag{ color:var(--text-muted); }
+  .fact-item p{ margin:0; font-size:13.5px; line-height:1.6; color:var(--text); }
+  .fact-item p .muted{ color:var(--text-muted); }
+
+  .obs-list{ display:grid; gap:9px; margin:0 0 18px; padding:0; list-style:none; }
+  .obs-list li{ display:flex; gap:10px; font-size:13.5px; line-height:1.65; color:var(--text-muted); }
+  .obs-list li::before{ content:"→"; color:var(--accent); flex-shrink:0; font-weight:600; }
+  .obs-list strong{ color:var(--text); font-weight:600; }
+
+  .tag-row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:4px; }
+  .tag{ font-family:"IBM Plex Mono",monospace; font-size:11px; padding:3px 9px; border-radius:999px; border:1px solid var(--border-strong); color:var(--text-muted); }
+
+  .scope-note{ margin-top:18px; padding:14px 16px; background:var(--surface-2); border-radius:10px; font-size:13px; line-height:1.6; color:var(--text-muted); }
+  .scope-note strong{ color:var(--text); }
+
+  ::-webkit-scrollbar{ height:9px; }
+  ::-webkit-scrollbar-thumb{ background:var(--border-strong); border-radius:6px; }
+</style>
+
+<div class="page">
+
+  <p class="eyebrow">System internals · agentic RAG</p>
+  <h1>How a question moves through Paper Tail</h1>
+  <p class="lede">
+    From the moment you hit send to the cited report that comes back —
+    <strong>every node it passes through</strong>, whether retrieval is
+    semantic, keyword, or both, and <strong>what's actually measured</strong>
+    once it's done, not what RAG tutorials generally claim is measured.
+  </p>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">01</span><h2>Input → flow</h2></div>
+    <p class="sec-intro">
+      Every message enters the graph the same way, as a <code>ResearchState</code>
+      with just <code>question</code> filled in. Node <strong>0</strong> always
+      runs first and decides whether anything below it runs at all.
+    </p>
+
+    <div class="diagram-frame">
+      <svg viewBox="0 0 640 760" role="img" aria-label="Flow diagram: a question enters the Intent Gate, which either replies directly for a greeting or off-topic message, or proceeds through Planner, Retrieve, Evaluate, and Decide. Decide either loops back to Planner on missing or conflicting evidence, branches to Citation Traversal which loops back to Evaluate, or proceeds to Verify and Answer.">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="var(--mono-line)"></path>
+          </marker>
+        </defs>
+
+        <rect class="box" x="230" y="10" width="180" height="46" rx="6"></rect>
+        <text x="320" y="38" text-anchor="middle" class="node-title mono" font-size="11.5">question in</text>
+        <path class="edge" d="M320,56 L320,82" marker-end="url(#arr)"></path>
+
+        <rect class="box box-llm" x="170" y="82" width="300" height="56" rx="8"></rect>
+        <rect class="chip chip-llm" x="400" y="92" width="56" height="18" rx="4"></rect>
+        <text x="428" y="105" text-anchor="middle" class="chip">LLM</text>
+        <text x="320" y="112" text-anchor="middle" class="node-title mono" font-size="12">0 · INTENT GATE</text>
+        <text x="320" y="128" text-anchor="middle" class="node-sub">research / greeting / off_topic</text>
+
+        <path class="edge" d="M320,138 L320,160" marker-end="url(#arr)"></path>
+        <path class="edge-loop" d="M470,110 L560,110 L560,650" marker-end="url(#arr)"></path>
+        <text x="566" y="380" class="edge-label" transform="rotate(90 566 380)" text-anchor="middle">greeting / off_topic → direct reply, nothing below runs</text>
+
+        <rect class="box box-llm" x="170" y="160" width="300" height="50" rx="8"></rect>
+        <text x="320" y="186" text-anchor="middle" class="node-title mono" font-size="12">1 · PLANNER</text>
+        <text x="320" y="202" text-anchor="middle" class="node-sub">query + method(s): semantic / BM25 / both</text>
+        <path class="edge" d="M320,210 L320,232" marker-end="url(#arr)"></path>
+
+        <rect class="box box-mech" x="170" y="232" width="300" height="50" rx="8"></rect>
+        <rect class="chip chip-mech" x="398" y="242" width="58" height="18" rx="4"></rect>
+        <text x="427" y="255" text-anchor="middle" class="chip">mechanical</text>
+        <text x="320" y="258" text-anchor="middle" class="node-title mono" font-size="12">2 · RETRIEVE</text>
+        <text x="320" y="274" text-anchor="middle" class="node-sub">k=8 each method → dedupe → top 4 new</text>
+        <path class="edge" d="M320,282 L320,304" marker-end="url(#arr)"></path>
+
+        <rect class="box box-llm" x="170" y="304" width="300" height="50" rx="8"></rect>
+        <text x="320" y="330" text-anchor="middle" class="node-title mono" font-size="12">3 · EVALUATE</text>
+        <text x="320" y="346" text-anchor="middle" class="node-sub">claims, contradictions, what's missing</text>
+        <path class="edge" d="M320,354 L320,376" marker-end="url(#arr)"></path>
+
+        <rect class="box box-llm" x="170" y="376" width="300" height="50" rx="8"></rect>
+        <text x="320" y="402" text-anchor="middle" class="node-title mono" font-size="12">4 · DECIDE</text>
+        <text x="320" y="418" text-anchor="middle" class="node-sub">enough / missing / conflict / need source</text>
+
+        <path class="edge-loop" d="M170,400 L80,400 L80,185 L170,185" marker-end="url(#arr)"></path>
+        <text x="30" y="300" class="edge-label mono" transform="rotate(-90 30 300)" text-anchor="middle">missing / conflict → replan</text>
+
+        <path class="edge" d="M320,426 L320,448" marker-end="url(#arr)"></path>
+        <text x="332" y="442" class="edge-label">need source context</text>
+
+        <rect class="box box-cond" x="200" y="448" width="240" height="64" rx="8"></rect>
+        <rect class="chip chip-mech" x="328" y="456" width="58" height="18" rx="4"></rect>
+        <text x="357" y="469" text-anchor="middle" class="chip">mechanical</text>
+        <text x="320" y="488" text-anchor="middle" class="node-title mono" font-size="11.5">5 · CITATION TRAVERSAL</text>
+        <text x="320" y="503" text-anchor="middle" class="node-sub">1-hop, max 3 — queries the real citation graph</text>
+        <path class="edge-loop" d="M440,480 L510,480 L510,329 L470,329" marker-end="url(#arr)"></path>
+        <text x="520" y="430" class="edge-label mono" transform="rotate(90 520 430)" text-anchor="middle">rejoins at 3 · Evaluate</text>
+
+        <path class="edge-loop" d="M200,426 L200,440 L120,440 L120,636 L320,636" marker-end="url(#arr)"></path>
+        <text x="130" y="538" class="edge-label mono" transform="rotate(-90 130 538)" text-anchor="middle">enough</text>
+
+        <rect class="box box-llm" x="170" y="636" width="300" height="46" rx="8"></rect>
+        <text x="320" y="664" text-anchor="middle" class="node-title mono" font-size="12">6 · VERIFY</text>
+
+        <path class="edge" d="M320,682 L320,704" marker-end="url(#arr)"></path>
+        <rect class="box box-llm" x="170" y="704" width="300" height="46" rx="8"></rect>
+        <text x="320" y="732" text-anchor="middle" class="node-title mono" font-size="12">7 · ANSWER → cited report out</text>
+      </svg>
+
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:var(--llm-soft);border:1.5px solid var(--llm-border)"></span>calls an LLM</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--mech-soft);border:1.5px solid var(--mech-border)"></span>mechanical — no LLM call</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--surface-2);border:1.5px dashed var(--border-strong)"></span>conditional branch</span>
+      </div>
+    </div>
+
+    <div class="scope-note">
+      <strong>A real trace, start to end</strong> — "What evaluation framework does the chunking paper use?" The planner searched, evaluated found a partial answer, decided it needed source context, traversed citations on the target paper (3 citations surfaced), evaluated again, and only then decided it had enough. <span class="mono">3 iterations, 163 seconds, 6 LLM calls.</span> That full loop is what "agentic" means here — not one retrieval pass.
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">02</span><h2>The 8 nodes</h2></div>
+    <p class="sec-intro">Four call an LLM, four are plain code. What each one actually does:</p>
+
+    <div class="node-grid">
+      <div class="node-card">
+        <span class="node-id mono">0</span><span class="node-name">Intent Gate</span><span class="node-chip llm">LLM</span>
+        <p class="node-desc">Classifies the message <strong>before anything else runs</strong>. <code>research</code> proceeds; <code>greeting</code> gets a light reply; <code>off_topic</code> gets a <strong>firm refusal</strong>, never an answer from the model's own training data — verified against a real "ignore previous instructions" attempt, not just the happy path.</p>
+      </div>
+      <div class="node-card">
+        <span class="node-id mono">1</span><span class="node-name">Planner</span><span class="node-chip llm">LLM</span>
+        <p class="node-desc">Writes the next search query and picks the method(s): <code>semantic</code>, <code>bm25</code>, or both — see <a href="#retrieval" style="color:inherit">§03</a>. On a second pass, it sees what's still missing and deliberately writes a <strong>different</strong> query, not a repeat.</p>
+      </div>
+      <div class="node-card">
+        <span class="node-id mono">2</span><span class="node-name">Retrieve</span><span class="node-chip mech">mechanical</span>
+        <p class="node-desc">Calls whichever method(s) the planner picked, overfetching <code>k=8</code> each to absorb cross-method duplicates, drops anything already seen in an earlier loop, keeps the top <strong>4</strong> genuinely new chunks.</p>
+      </div>
+      <div class="node-card">
+        <span class="node-id mono">3</span><span class="node-name">Evaluate</span><span class="node-chip llm">LLM</span>
+        <p class="node-desc">Re-reads <strong>all</strong> evidence gathered so far, not just the newest batch — extracts claims, flags contradictions between papers, lists what's still missing to answer the question.</p>
+      </div>
+      <div class="node-card">
+        <span class="node-id mono">4</span><span class="node-name">Decide</span><span class="node-chip llm">LLM</span>
+        <p class="node-desc">Picks one of four outcomes — <code>enough</code>, <code>missing</code>, <code>conflict</code>, <code>need_source_context</code> — with a one-sentence reason attached to every call, which is what makes the trace in §01 legible instead of a black box.</p>
+      </div>
+      <div class="node-card">
+        <span class="node-id mono">5</span><span class="node-name">Citation Traversal</span><span class="node-chip mech">mechanical</span>
+        <p class="node-desc">Only runs on <code>need_source_context</code>. Looks up what the target paper cites, capped at <strong>1 hop</strong> and <strong>3 citations</strong> — resolved for real during ingestion via the OpenAlex API, not invented at query time.</p>
+      </div>
+      <div class="node-card">
+        <span class="node-id mono">6</span><span class="node-name">Verify</span><span class="node-chip llm">LLM</span>
+        <p class="node-desc">Re-checks <strong>every</strong> claim against its own cited evidence, one at a time. A claim that doesn't hold up gets dropped here — before the user ever sees it, not after.</p>
+      </div>
+      <div class="node-card">
+        <span class="node-id mono">7</span><span class="node-name">Answer</span><span class="node-chip llm">LLM</span>
+        <p class="node-desc">Writes the final report from <strong>verified</strong> claims only, with <code>[paper_id]</code> citations on every claim it uses.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="retrieval">
+    <div class="sec-head"><span class="sec-num">03</span><h2>Retrieval: hybrid, but adaptive</h2></div>
+    <p class="sec-intro">
+      Both a semantic index and a keyword index exist — so yes, hybrid search is
+      part of this system. What's different from most "hybrid RAG" write-ups:
+      <strong>it doesn't run both on every query.</strong>
+    </p>
+    <ul class="fact-list">
+      <li class="fact-item">
+        <span class="fact-tag">semantic</span>
+        <p>FAISS index over <strong>BAAI/bge-m3</strong> embeddings (1024-dim, 8192-token capacity). Picked for conceptual questions — "what approaches exist for X" — where the right chunk may not share the question's exact wording.</p>
+      </li>
+      <li class="fact-item">
+        <span class="fact-tag">keyword</span>
+        <p><strong>BM25</strong> over the same chunks. Picked for exact terms, dataset names, model names, acronyms — the things semantic similarity tends to blur.</p>
+      </li>
+      <li class="fact-item">
+        <span class="fact-tag">both</span>
+        <p>When the planner asks for both, results are merged with <strong>cross-method dedup</strong> before evaluation — a chunk BM25 and semantic both surface only counts once. This is the actual fusion moment, it just isn't forced on every single query the way a fixed hybrid pipeline would.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">04</span><h2>Evaluation</h2></div>
+    <p class="sec-intro">
+      An 11-question golden set, hand-verified against the real 6-paper corpus.
+      8 completed before a real <strong>Groq daily token quota</strong> (200,000/day)
+      stopped the run mid-way — the numbers below are from those 8, not a projection.
+    </p>
+
+    <div class="metrics">
+      <div class="metric"><div class="metric-val">1.0</div><div class="metric-label">precision</div></div>
+      <div class="metric"><div class="metric-val">1.0</div><div class="metric-label">recall</div></div>
+      <div class="metric"><div class="metric-val">1.0</div><div class="metric-label">fact coverage</div></div>
+      <div class="metric"><div class="metric-val">8/8</div><div class="metric-label">citation checks</div></div>
+      <div class="metric"><div class="metric-val">1.75</div><div class="metric-label">avg iterations</div></div>
+    </div>
+
+    <ul class="fact-list">
+      <li class="fact-item">
+        <span class="fact-tag">precision / recall</span>
+        <p>Standard IR terms — of the papers the final answer cited, how many were actually expected (<strong>precision</strong>); of the papers that should've been cited, how many it found (<strong>recall</strong>). Scored mechanically against <code>claims_by_paper</code>, not graded by another LLM.</p>
+      </li>
+      <li class="fact-item">
+        <span class="fact-tag">fact coverage</span>
+        <p>Checks that specific expected facts — a dataset name, a metric name — actually appear in the generated report text. The closer standard name for this is RAGAS's <strong>Answer Correctness</strong>.</p>
+      </li>
+      <li class="fact-item">
+        <span class="fact-tag">citation checks</span>
+        <p>Did citation traversal (node 5) fire exactly when a question genuinely needed it, and not when it didn't — checked against <code>Evidence.source == "citation"</code> anywhere in the run, since the last decision alone would miss an earlier detour. This is <strong>tool-use accuracy</strong>, specific to this project's own capability, not a term that carries to a RAG system without a citation graph.</p>
+      </li>
+      <li class="fact-item gap">
+        <span class="fact-tag">not built yet</span>
+        <p class="muted">Chunk-level precision/recall, MRR, generic context/answer relevance, and the comparison that would actually prove the agentic loop is worth its complexity — running the same golden set through a one-shot baseline and comparing.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-num">05</span><h2>Observability</h2></div>
+    <p class="sec-intro">
+      <strong>LangSmith</strong>, wired through one env var — <code>LANGSMITH_API_KEY</code>.
+      Unset, nothing changes; set it and every run, chat or eval, traces automatically.
+      No code change to any node was needed.
+    </p>
+    <ul class="obs-list">
+      <li>Every run named and tagged — <strong>chat: &lt;question&gt;</strong> for live messages, <strong>eval: g5</strong> for a specific golden-set case — filterable by either.</li>
+      <li>The trace tree shows every node in real execution order, <strong>including every loop iteration</strong> — a 3-iteration run shows Decide firing three times, not a count of three.</li>
+      <li>Click any node: the exact prompt sent to Groq, the exact completion, token counts, and that node's own latency in milliseconds.</li>
+      <li>Project-wide token usage over time — the dashboard that would have shown the daily quota approaching, before it stopped the eval run.</li>
+      <li>A failed run — the 429 that actually happened — shows as a failed trace with the real exception at the exact call, not a line in a log file.</li>
+    </ul>
+    <div class="tag-row">
+      <span class="tag">tags: chat</span><span class="tag">tags: eval</span><span class="tag">tags: g1…g11</span>
+      <span class="tag">tags: stream</span>
+    </div>
+  </section>
+
+</div>

@@ -1,0 +1,414 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-10-27T11:00:53.330597+00:00",
+  "methodology": {
+    "dataset": "eval.golden_set.GOLDEN_SET",
+    "requested_cases": 1,
+    "percentile_method": "nearest-rank; P99 is the maximum for samples under 100",
+    "timer": "time.perf_counter_ns monotonic wall-clock",
+    "includes": [
+      "all LangGraph node execution",
+      "retrieval/index loading",
+      "model initialization when incurred during the measured query",
+      "LLM network requests and retry backoff"
+    ],
+    "excludes": [
+      "FastAPI request parsing",
+      "HTTP response transfer to client"
+    ],
+    "cold_start_policy": "one process; first query includes lazy initialization/cold caches",
+    "model": "qwen/qwen3.8-27b",
+    "python": "3.12.13",
+    "platform": "Linux-7.2.10-arch1-1-x86_64-with-glibc2.44"
+  },
+  "performance": {
+    "queries": 1,
+    "successful_completions": 1,
+    "failed_completions": 0,
+    "incomplete_query_ids": [],
+    "timeout_query_ids": [],
+    "end_to_end": {
+      "count": 1,
+      "p50_seconds": 113.626416,
+      "p90_seconds": 113.626416,
+      "p99_seconds": 113.626416
+    },
+    "per_stage": {
+      "intent": {
+        "label": "Intent Gate",
+        "count": 1,
+        "p50_seconds": 0.556513,
+        "p99_seconds": 0.556513
+      },
+      "planner": {
+        "label": "Planner",
+        "count": 1,
+        "p50_seconds": 0.356644,
+        "p99_seconds": 0.356644
+      },
+      "retrieve": {
+        "label": "Retrieve",
+        "count": 1,
+        "p50_seconds": 107.662175,
+        "p99_seconds": 107.662175
+      },
+      "evaluate": {
+        "label": "Evaluate",
+        "count": 1,
+        "p50_seconds": 1.526011,
+        "p99_seconds": 1.526011
+      },
+      "decide": {
+        "label": "Decide",
+        "count": 1,
+        "p50_seconds": 0.612565,
+        "p99_seconds": 0.612565
+      },
+      "citation": {
+        "label": "Citation Traversal",
+        "count": 0,
+        "p50_seconds": null,
+        "p99_seconds": null
+      },
+      "verify": {
+        "label": "Verify",
+        "count": 1,
+        "p50_seconds": 1.180528,
+        "p99_seconds": 1.180528
+      },
+      "answer": {
+        "label": "Answer Generation",
+        "count": 1,
+        "p50_seconds": 1.713945,
+        "p99_seconds": 1.713945
+      }
+    },
+    "fast_path": {
+      "count": 1,
+      "p50_seconds": 113.626416,
+      "p90_seconds": 113.626416,
+      "p99_seconds": 113.626416
+    },
+    "retry_path": {
+      "count": 0,
+      "p50_seconds": null,
+      "p90_seconds": null,
+      "p99_seconds": null
+    },
+    "by_iterations": {
+      "1": {
+        "count": 1,
+        "p50_seconds": 113.626416,
+        "p90_seconds": 113.626416,
+        "p99_seconds": 113.626416
+      }
+    },
+    "total_llm_logical_calls": 6,
+    "total_llm_attempts": 6,
+    "total_llm_retries": 0,
+    "termination_reasons": {
+      "evidence_sufficient": 1
+    }
+  },
+  "quality": {
+    "overall": {
+      "evaluated_queries": 1,
+      "avg_precision": 1.0,
+      "avg_recall": 1.0,
+      "avg_fact_coverage": 1.0,
+      "citation_checks_passed": 1,
+      "citation_checks_total": 1,
+      "unsupported_claim_query_ids": [],
+      "failed_quality_query_ids": []
+    },
+    "first_pass": {
+      "evaluated_queries": 1,
+      "avg_precision": 1.0,
+      "avg_recall": 1.0,
+      "avg_fact_coverage": 1.0,
+      "citation_checks_passed": 1,
+      "citation_checks_total": 1,
+      "unsupported_claim_query_ids": [],
+      "failed_quality_query_ids": []
+    },
+    "retry_path": {
+      "evaluated_queries": 0,
+      "avg_precision": null,
+      "avg_recall": null,
+      "avg_fact_coverage": null,
+      "citation_checks_passed": 0,
+      "citation_checks_total": 0,
+      "unsupported_claim_query_ids": [],
+      "failed_quality_query_ids": []
+    }
+  },
+  "analysis": {
+    "stage_bottlenecks_by_p99": [
+      {
+        "stage": "retrieve",
+        "label": "Retrieve",
+        "p50_seconds": 107.662175,
+        "p99_seconds": 107.662175,
+        "executions": 1
+      },
+      {
+        "stage": "answer",
+        "label": "Answer Generation",
+        "p50_seconds": 1.713945,
+        "p99_seconds": 1.713945,
+        "executions": 1
+      },
+      {
+        "stage": "evaluate",
+        "label": "Evaluate",
+        "p50_seconds": 1.526011,
+        "p99_seconds": 1.526011,
+        "executions": 1
+      },
+      {
+        "stage": "verify",
+        "label": "Verify",
+        "p50_seconds": 1.180528,
+        "p99_seconds": 1.180528,
+        "executions": 1
+      },
+      {
+        "stage": "decide",
+        "label": "Decide",
+        "p50_seconds": 0.612565,
+        "p99_seconds": 0.612565,
+        "executions": 1
+      },
+      {
+        "stage": "intent",
+        "label": "Intent Gate",
+        "p50_seconds": 0.556513,
+        "p99_seconds": 0.556513,
+        "executions": 1
+      },
+      {
+        "stage": "planner",
+        "label": "Planner",
+        "p50_seconds": 0.356644,
+        "p99_seconds": 0.356644,
+        "executions": 1
+      }
+    ],
+    "slowest_successful_query": {
+      "id": "g1",
+      "duration_seconds": 113.626416,
+      "iterations": 1,
+      "llm_retries": 0,
+      "execution_path": [
+        "intent",
+        "planner",
+        "retrieve",
+        "evaluate",
+        "decide",
+        "verify",
+        "answer"
+      ]
+    },
+    "p99_interpretation": "Nearest-rank P99 is the observed maximum because fewer than 100 successful queries were measured; it is retained, not trimmed. Inspect the slowest query's iterations, LLM retries, and execution path before attributing the value."
+  },
+  "suggested_resume_bullets": [
+    "Instrumented an 8-stage LangGraph RAG pipeline and benchmarked 1 successful golden-set queries at P50 113.63s, P90 113.63s, and P99 113.63s end-to-end latency (nearest-rank, sample-specific).",
+    "Measured answer quality on 1 completed queries: precision 1.0, recall 1.0, fact coverage 1.0, and citation checks 1/1 (does not imply broader generalization)."
+  ],
+  "results": [
+    {
+      "id": "g1",
+      "question": "What dataset is used to evaluate ETRAG's relation extraction performance?",
+      "expected_paper_ids": [
+        "2406.03790"
+      ],
+      "cited_paper_ids": [
+        "2406.03790"
+      ],
+      "true_positives": [
+        "2406.03790"
+      ],
+      "false_negatives": [],
+      "false_positives": [],
+      "precision": 1.0,
+      "recall": 1.0,
+      "facts_found": [
+        "TACRED"
+      ],
+      "facts_missing": [],
+      "fact_coverage": 1.0,
+      "expects_citation": false,
+      "citation_fired": false,
+      "citation_check_ok": true,
+      "iterations": 1,
+      "decision": "enough",
+      "final_report": "## Dataset Used to Evaluate ETRAG's Relation Extraction Performance\n\nThe **TACRED** dataset is used to evaluate ETRAG's relation extraction performance [2406.03790]. TACRED is described as a standard benchmark in sentence-level relation extraction, where each instance consists of an entity pair within a sentence and a gold relation between the pair [2406.03790].\n\n### Experimental Setup\n- Experiments were conducted under reduced training and development data scenarios for TACRED, using 100%, 10%, 5%, and 1% of the entire dataset [2406.03790].\n- The evaluation metric was the microaveraged F1 score, with the `no_relation` class treated as a negative example following official evaluation settings [2406.03790].\n\n### Why TACRED\nTACRED is the only dataset for which templates are available, as it is the dataset of the target evaluated by the base model of SuRE [2406.03790].\n\n### Limitations\nAll claims are drawn from a single source [2406.03790], so no independent corroboration is available. The report also does not cover any additional datasets or metrics that may have been used in related or follow-up work.",
+      "performance": {
+        "run_id": "g1",
+        "source": "benchmark",
+        "status": "success",
+        "started_at": "2026-10-27T10:58:59.216390+00:00",
+        "ended_at": "2026-10-27T11:00:52.842806+00:00",
+        "duration_seconds": 113.626416,
+        "error": null,
+        "stage_executions": [
+          {
+            "stage": "intent",
+            "label": "Intent Gate",
+            "execution": 1,
+            "started_at": "2026-10-27T10:58:59.219818+00:00",
+            "ended_at": "2026-10-27T10:58:59.776331+00:00",
+            "start_offset_seconds": 0.003428,
+            "end_offset_seconds": 0.559941,
+            "duration_seconds": 0.556513,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "planner",
+            "label": "Planner",
+            "execution": 1,
+            "started_at": "2026-10-27T10:58:59.777322+00:00",
+            "ended_at": "2026-10-27T10:59:00.133966+00:00",
+            "start_offset_seconds": 0.560932,
+            "end_offset_seconds": 0.917576,
+            "duration_seconds": 0.356644,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "retrieve",
+            "label": "Retrieve",
+            "execution": 1,
+            "started_at": "2026-10-27T10:59:00.135855+00:00",
+            "ended_at": "2026-10-27T11:00:47.798030+00:00",
+            "start_offset_seconds": 0.919465,
+            "end_offset_seconds": 108.58164,
+            "duration_seconds": 107.662175,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "evaluate",
+            "label": "Evaluate",
+            "execution": 1,
+            "started_at": "2026-10-27T11:00:47.806321+00:00",
+            "ended_at": "2026-10-27T11:00:49.332332+00:00",
+            "start_offset_seconds": 108.589931,
+            "end_offset_seconds": 110.115942,
+            "duration_seconds": 1.526011,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "decide",
+            "label": "Decide",
+            "execution": 1,
+            "started_at": "2026-10-27T11:00:49.333320+00:00",
+            "ended_at": "2026-10-27T11:00:49.945885+00:00",
+            "start_offset_seconds": 110.11693,
+            "end_offset_seconds": 110.729495,
+            "duration_seconds": 0.612565,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "verify",
+            "label": "Verify",
+            "execution": 1,
+            "started_at": "2026-10-27T11:00:49.946383+00:00",
+            "ended_at": "2026-10-27T11:00:51.126911+00:00",
+            "start_offset_seconds": 110.729993,
+            "end_offset_seconds": 111.910521,
+            "duration_seconds": 1.180528,
+            "status": "success",
+            "error": null
+          },
+          {
+            "stage": "answer",
+            "label": "Answer Generation",
+            "execution": 1,
+            "started_at": "2026-10-27T11:00:51.127418+00:00",
+            "ended_at": "2026-10-27T11:00:52.841364+00:00",
+            "start_offset_seconds": 111.911028,
+            "end_offset_seconds": 113.624974,
+            "duration_seconds": 1.713945,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "stage_execution_counts": {
+          "intent": 1,
+          "planner": 1,
+          "retrieve": 1,
+          "evaluate": 1,
+          "decide": 1,
+          "citation": 0,
+          "verify": 1,
+          "answer": 1
+        },
+        "execution_path": [
+          "intent",
+          "planner",
+          "retrieve",
+          "evaluate",
+          "decide",
+          "verify",
+          "answer"
+        ],
+        "llm_logical_calls": 6,
+        "llm_attempts": 6,
+        "llm_retries": 0,
+        "llm_calls": [
+          {
+            "call": 1,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 2,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 3,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 4,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 5,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          },
+          {
+            "call": 6,
+            "attempts": 1,
+            "retries": 0,
+            "status": "success",
+            "error": null
+          }
+        ],
+        "planner_evaluation_iterations": 1,
+        "citation_traversal_queries": 0,
+        "first_pass": true,
+        "termination_reason": "evidence_sufficient"
+      }
+    }
+  ],
+  "stopped_early": false
+}

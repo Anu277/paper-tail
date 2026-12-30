@@ -33,3 +33,6 @@ frontend/.env
 .idea/
 .DS_Store
 *.log
+
+# local-only reference material (interview prep) — never pushed
+reference/private/
