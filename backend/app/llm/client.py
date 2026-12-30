@@ -6,6 +6,7 @@ from google.genai.errors import APIError as GeminiAPIError
 from groq import GroqError
 from langchain_core.exceptions import OutputParserException
 from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_google_genai.chat_models import GoogleGenerativeAIError
 from langchain_groq import ChatGroq
 
 from app.config.settings import get_settings
@@ -13,14 +14,22 @@ from app.config.settings import get_settings
 # Failures that mean "this provider can't answer right now" — quota, outage, a model
 # that wouldn't produce the structured output. NOT programming errors (those must
 # stay loud), so this is deliberately not just `Exception`.
+# langchain-google-genai re-raises most Gemini SDK errors as its own
+# GoogleGenerativeAIError subclasses (GoogleRateLimitError for a 429, ...), which
+# are NOT google.genai APIError subclasses, so both bases are needed.
 FALLBACK_EXCEPTIONS: tuple[type[BaseException], ...] = (
     GroqError,
     OutputParserException,
     GeminiAPIError,
+    GoogleGenerativeAIError,
 )
 
 
-def _build_gemini() -> BaseChatModel:
+def _retry_kwargs(max_retries: int | None) -> dict:
+    return {} if max_retries is None else {"max_retries": max_retries}
+
+
+def _build_gemini(max_retries: int | None = None) -> BaseChatModel:
     from langchain_google_genai import ChatGoogleGenerativeAI
 
     settings = get_settings()
@@ -29,10 +38,11 @@ def _build_gemini() -> BaseChatModel:
         google_api_key=settings.gemini_api_key,
         temperature=0,
         max_output_tokens=4096,
+        **_retry_kwargs(max_retries),
     )
 
 
-def _build_groq() -> ChatGroq:
+def _build_groq(max_retries: int | None = None) -> ChatGroq:
     settings = get_settings()
     return ChatGroq(
         api_key=settings.groq_api_key,
@@ -44,13 +54,33 @@ def _build_groq() -> ChatGroq:
         # leaking in right at the cutoff point) with no error raised.
         # Set explicitly so longer outputs like the report aren't capped.
         max_tokens=4096,
+        **_retry_kwargs(max_retries),
     )
+
+
+def _has_fallback() -> bool:
+    settings = get_settings()
+    other_key = (
+        settings.groq_api_key
+        if settings.llm_provider == "gemini"
+        else settings.gemini_api_key
+    )
+    return bool(other_key)
 
 
 @lru_cache
 def get_llm() -> BaseChatModel:
-    """The primary model, per LLM_PROVIDER."""
-    return _build_gemini() if get_settings().llm_provider == "gemini" else _build_groq()
+    """The primary model, per LLM_PROVIDER.
+
+    With a fallback configured, the primary makes ONE attempt: its SDK's own
+    retries (Gemini 6, Groq 2) sleep through rate-limit windows inside a single
+    call (a 34s planner step was measured in a trace) before the fallback ever
+    gets a chance. Without a fallback, the SDK defaults are kept.
+    """
+    retries = 0 if _has_fallback() else None
+    if get_settings().llm_provider == "gemini":
+        return _build_gemini(retries)
+    return _build_groq(retries)
 
 
 @lru_cache

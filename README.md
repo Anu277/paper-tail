@@ -29,7 +29,8 @@ diagrams, and `FRONTEND_UI_DESIGN.md` for the UI spec.
 
 | Key | Required? | Get it from | Why |
 |---|---|---|---|
-| `GROQ_API_KEY` | **Yes** | [console.groq.com](https://console.groq.com) (free tier) | Every LLM call in the agent — planning, evaluating, deciding, writing answers |
+| `GEMINI_API_KEY` | **Yes** | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) (free tier) | Every LLM call in the agent — planning, evaluating, deciding, writing answers (Gemini is the default provider) |
+| `GROQ_API_KEY` | No, but recommended | [console.groq.com](https://console.groq.com) (free tier) | Automatic fallback when Gemini errors or hits a rate limit. To make Groq the primary instead, set `LLM_PROVIDER=groq` (then `GROQ_API_KEY` is required); its free tier allows ~1000 output tokens/minute, and one question generates ~3000, so expect minutes per question |
 | `OPENALEX_EMAIL` | No, but recommended | your own email | Joins OpenAlex's "polite pool" for citation resolution, higher anonymous rate limit |
 | `OPENALEX_API_KEY` | No | [openalex.org](https://openalex.org) | Without it, citation resolution is capped at ~100 requests/day (a hard quota, not a retryable throttle) — a real key raises this to 10,000/day |
 | `TRACEROOT_API_KEY` | No | [app.traceroot.ai](https://app.traceroot.ai) (free tier) — a project API key | Enables full tracing — see [Observability](#observability) below. Leaves everything unchanged if left blank |
@@ -138,7 +139,7 @@ self-hosted traceroot, also set `TRACEROOT_HOST_URL`.
 What shows up: the full LangGraph execution as a trace tree (every node —
 intent, planner, retrieve, evaluate, decide, citation, verify, answer —
 including every loop iteration, in the order it actually ran), the exact
-prompt and completion for each LLM call (Groq, or Gemini when the fallback
+prompt and completion for each LLM call (Gemini, or Groq when the fallback
 takes over) with token counts and cost, and per-node latency. Each trace is
 named after the run (`chat: <question>` for live requests, `eval: <case id>`
 for eval runs), and spans carry tags (`chat`, `stream`, or `eval` + the case

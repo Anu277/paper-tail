@@ -73,9 +73,14 @@ class ProviderConfigTests(unittest.TestCase):
     def _settings(self, **kw) -> Settings:
         return Settings(_env_file=None, **kw)
 
-    def test_groq_default_needs_groq_key(self) -> None:
+    def test_gemini_is_the_default_and_needs_gemini_key(self) -> None:
+        self.assertEqual(self._settings(gemini_api_key="k").llm_provider, "gemini")
         with self.assertRaises(ValidationError):
-            self._settings(groq_api_key="")
+            self._settings(groq_api_key="g")  # default gemini, no gemini key
+
+    def test_groq_primary_needs_groq_key(self) -> None:
+        with self.assertRaises(ValidationError):
+            self._settings(llm_provider="groq", gemini_api_key="k")
 
     def test_gemini_primary_needs_gemini_key_not_groq(self) -> None:
         self._settings(llm_provider="gemini", gemini_api_key="k")  # no groq key: fine
@@ -83,7 +88,7 @@ class ProviderConfigTests(unittest.TestCase):
             self._settings(llm_provider="gemini", groq_api_key="g")
 
     def test_groq_primary_with_optional_gemini_fallback_key(self) -> None:
-        s = self._settings(groq_api_key="g", gemini_api_key="k")
+        s = self._settings(llm_provider="groq", groq_api_key="g", gemini_api_key="k")
         self.assertEqual(s.llm_provider, "groq")
 
     def test_fallback_exceptions_cover_both_providers(self) -> None:
@@ -93,6 +98,63 @@ class ProviderConfigTests(unittest.TestCase):
         from google.genai.errors import APIError
 
         self.assertIn(APIError, FALLBACK_EXCEPTIONS)
+
+    def test_gemini_errors_as_langchain_raises_them_trigger_fallback(self) -> None:
+        # langchain-google-genai re-raises SDK errors as its own classes, which
+        # are not google.genai APIError subclasses: a 429 must still fail over.
+        from langchain_google_genai.chat_models import (
+            ChatGoogleGenerativeAIError,
+            GoogleAPIError,
+            GoogleRateLimitError,
+        )
+
+        for error in (
+            GoogleRateLimitError("429 quota"),
+            ChatGoogleGenerativeAIError("boom"),
+        ):
+            self.assertIsInstance(error, FALLBACK_EXCEPTIONS)
+        self.assertTrue(issubclass(GoogleAPIError, FALLBACK_EXCEPTIONS))
+
+
+class PrimaryRetryTests(unittest.TestCase):
+    """The primary fails over after one attempt when a fallback exists."""
+
+    def _llms(self, **kw):
+        import app.llm.client as client
+
+        settings = Settings(_env_file=None, **kw)
+        saved = client.get_settings
+        client.get_settings = lambda: settings
+        client.get_llm.cache_clear()
+        client.get_fallback_llm.cache_clear()
+
+        def restore():
+            client.get_settings = saved
+            client.get_llm.cache_clear()
+            client.get_fallback_llm.cache_clear()
+
+        self.addCleanup(restore)
+        return client.get_llm(), client.get_fallback_llm()
+
+    def test_gemini_primary_with_groq_fallback_makes_one_attempt(self) -> None:
+        primary, fallback = self._llms(gemini_api_key="k", groq_api_key="g")
+        self.assertEqual(type(primary).__name__, "ChatGoogleGenerativeAI")
+        self.assertEqual(primary.max_retries, 0)
+        self.assertEqual(type(fallback).__name__, "ChatGroq")
+        self.assertEqual(fallback.max_retries, 2)  # last resort keeps SDK retries
+
+    def test_groq_primary_with_gemini_fallback_makes_one_attempt(self) -> None:
+        primary, fallback = self._llms(
+            llm_provider="groq", groq_api_key="g", gemini_api_key="k"
+        )
+        self.assertEqual(type(primary).__name__, "ChatGroq")
+        self.assertEqual(primary.max_retries, 0)
+        self.assertEqual(fallback.max_retries, 6)
+
+    def test_single_provider_keeps_sdk_retries(self) -> None:
+        primary, fallback = self._llms(gemini_api_key="k")
+        self.assertIsNone(fallback)
+        self.assertEqual(primary.max_retries, 6)
 
 
 

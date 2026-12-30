@@ -10,7 +10,10 @@ class Settings(BaseSettings):
 
     # Which provider answers by default. The OTHER provider (if its key is set)
     # becomes an automatic fallback when the primary errors or runs out of quota.
-    llm_provider: Literal["groq", "gemini"] = "groq"
+    # Gemini by default: Groq's free tier allows only ~1000 output tokens/minute,
+    # and one research question generates ~3000, so a Groq-first run spends
+    # minutes waiting on rate limits.
+    llm_provider: Literal["groq", "gemini"] = "gemini"
 
     groq_api_key: str = ""
     groq_model: str = "qwen/qwen3.8-27b"
